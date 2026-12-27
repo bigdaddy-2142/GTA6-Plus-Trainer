@@ -1,5 +1,7 @@
 ![GTA6 Plus Trainer v1.0.6 — Travers GTA6 Trainer required](banner.jpg)
 
+**Required:** [Download Travers GTA6 Trainer — original trainer page](https://www.unknowncheats.me/forum/grand-theft-auto-vi/784706-gta-vi-pc-internal-trainer.html)
+
 # GTA6 Plus Trainer
 
 **GTA6 Plus** is an extension for **Travers GTA6 Trainer v1.0.6**. It adds new options, improves menu organization, and expands customization while retaining the original trainer's features.
