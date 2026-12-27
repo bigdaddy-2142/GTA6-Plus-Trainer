@@ -1,2 +1,47 @@
-# GTA6-Plus-Trainer
-GTA6 Plus Trainer — an extension for Travers GTA6 Trainer v1.0.6, adding custom map blips, police lights, ESP opacity, vehicle tuning, favorites and more. Travers GTA6 Trainer required.
+![GTA6 Plus Trainer v1.0.6 — Travers GTA6 Trainer required](banner.jpg)
+
+# GTA6 Plus Trainer
+
+**GTA6 Plus** is an extension for **Travers GTA6 Trainer v1.0.6**. It adds new options, improves menu organization, and expands customization while retaining the original trainer's features.
+
+> **Travers GTA6 Trainer v1.0.6 is required.** GTA6 Plus is a companion ASI, not a standalone trainer. It does not include the original trainer or game files.
+
+## Downloads
+
+Get the latest Plus build from the [Releases page](https://github.com/bigdaddy-2142/GTA6-Plus-Trainer/releases/latest).
+
+## Plus features
+
+- **Custom MapBlips:** vehicle and pedestrian icons with configurable categories, appearance, range and style (compatible MapBlips backend required).
+- **Directional police lights:** adjustable environmental red/blue emergency lighting.
+- **ESP opacity:** independent World ESP marker and label opacity, plus opacity controls for regular ESP color groups.
+- **Extended vehicle tuning:** wheel size, ride height, tire width, wheel offset, camber, tire profile, lift kit and tuning restoration.
+- **Favorites:** star frequently used options and access them in a dedicated tab; favorites persist across sessions.
+- **Money page:** centralized money, banking, robbery, loot and economy options.
+- **Unlimited Parachutes** and **Unlimited Knives:** independent inventory replenishment options.
+- **Vehicle Bounce:** adjustable bounce intensity with the compatible MapBlips backend.
+- **Menu customization:** adjustable opacity, text shadow, screen position and resize support.
+- **New Plus emblem:** the neon cyan-and-pink diamond identifies Plus-added options, including the extended tuning controls.
+
+## Installation
+
+1. Fully exit your game and launcher, and back up your trainer configuration and saves.
+2. Install the unmodified **Travers GTA6 Trainer v1.0.6** using your existing ASI/DLL loader.
+3. Remove older Plus companions. Extract the release ZIP and copy the Plus ASI from the `plugins` folder into the same active plugin directory as your original trainer. Alternatively, download the standalone Plus ASI.
+4. If you already use the compatible MapBlips backend, retain it for Custom MapBlips and Vehicle Bounce. The optional backend is a separate dependency and is not included in this public package.
+5. Launch the game and open the trainer with your existing menu binding (Home by default for the Plus setup).
+
+## Compatibility and support
+
+This build targets the exact vanilla v1.0.6 trainer; it checks the original binary before applying its companion patches. No original trainer file is rewritten on disk.
+
+All four offline regression modes passed. Live in-game verification is still needed for some native inventory, tuning and visual behaviors. Back up saves before experimenting with inventory or vehicle changes.
+
+If you encounter a crash or missing option, open an [issue](https://github.com/bigdaddy-2142/GTA6-Plus-Trainer/issues) with the affected option, steps to reproduce, trainer version, launcher version, and relevant `GTA6 Plus.log` excerpts. Remove personal paths or other private information before posting logs.
+
+## Credits
+
+- **Travers** — original GTA6 Trainer, required separately.
+- **GTA6 Plus** — additional trainer features, menu organization and neon Plus identity.
+
+This is an unofficial companion mod; it is not affiliated with Rockstar Games or the original trainer author.
