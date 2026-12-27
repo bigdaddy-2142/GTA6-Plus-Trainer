@@ -12,6 +12,8 @@
 
 Get the latest Plus build from the [Releases page](https://github.com/bigdaddy-2142/GTA6-Plus-Trainer/releases/latest).
 
+Browse the [source files and build instructions](Development/README.md) in the Development directory, or download the dedicated source ZIP from the release assets. Building from source requires the exact external inputs listed in the development guide.
+
 ## Plus features
 
 - **Custom MapBlips:** vehicle and pedestrian icons with configurable categories, appearance, range and style (compatible MapBlips backend required).
