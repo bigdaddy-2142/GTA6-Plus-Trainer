@@ -189,7 +189,10 @@ static void fade(u8*dl,Snapshot *s,unsigned pct,u32 id){
     u8 *p=r+j*48+43;*p=(unsigned)*p*pct/100;
  }
 }
+static const float *row_label_xy(void*,void*,const float*,const char*,float*);
 void text_hook(void*a,void*b,const float*xy,u32 rgba,void*c,void*d) {
+ float adjusted[2];
+ xy=row_label_xy(a,b,xy,c,adjusted);
  if(shadow_active&&xy&&(rgba>>24)&&menu_thread==thread_id()) {
    float offset[2];offset[0]=xy[0]+1.0f;offset[1]=xy[1]+1.0f;
    text_impl(a,b,offset,rgba&0xff000000u,c,d);

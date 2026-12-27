@@ -9,8 +9,33 @@ from rebase_scan import PE
 new=PE(sys.argv[1]);import hashlib;assert hashlib.sha256(new.b).hexdigest()=='d783c524e23d2a2e47be58b54e0463ddc371026839c6f43e09e202280d8ce5a7'
 # Exact key manifest for the Plus-only option mark: verify no vanilla key string.
 emblem_keys=re.findall(r'^ "([^"]+)\\0"$', P.Path('plus_emblem.c').read_text(), re.M)
-assert len(emblem_keys)==55 and len(set(emblem_keys))==55
+assert len(emblem_keys)==56 and len(set(emblem_keys))==56
 assert all((k.encode()+b'\x00') not in new.mem for k in emblem_keys)
+# Verify each named melee weapon spec against the native catalog record, not ammo.
+knife_rows={0x1155f80:"fillet",0x11560e0:"switchblade",0x1156140:"combat",0x1156230:"default",
+ 0x1156320:"vegetable_01a",0x1156330:"fixed",0x1156370:"chef_01a",0x11563f0:"survival",
+ 0x11564d0:"edc",0x1156650:"diver",0x11565d0:"cleaver_01a"}
+knife_hashes=[]
+for r,name in knife_rows.items():
+ h,ptr=S.unpack_from('<I4xQ',new.mem,r)
+ assert new.cstr(ptr-new.base)=="weaponspec_melee_"+(name if name.startswith("cleaver") else "knife_"+name)
+ knife_hashes.append(h)
+# The stock trainer's own hash-to-display-name entry identifies unarmed.
+unarmed,unarmed_name=S.unpack_from('<I4xQ',new.mem,0x1263660)
+assert unarmed==0x5595784f and new.cstr(unarmed_name-new.base)=='Unarmed'
+source=P.Path('item_refill.c').read_text()
+basketball,basketball_name=S.unpack_from('<I4xQ',new.mem,0x1156220)
+assert basketball==0x665a20b5 and new.cstr(basketball_name-new.base)=='weaponspec_sports_basketball_default'
+assert int(re.search(r'#define BASKETBALL_SPEC 0x([0-9a-f]+)u',source)[1],16)==basketball
+assert int(re.search(r'#define UNARMED_SPEC 0x([0-9a-f]+)u',source)[1],16)==unarmed
+assert {int(x,16) for x in re.findall(r'0x([0-9a-f]+)u',source.split('knife_specs[]={')[1].split('};')[0])}==set(knife_hashes)
+assert bytes(new.read(0x52c8dc,5))==bytes.fromhex('b9e74c8702')
+assert bytes(new.read(0x52c8fc,5))==bytes.fromhex('b9e74c8702')
+deny=S.unpack_from('<389I',new.mem,0x6bebe0)
+assert not set(knife_hashes).intersection(deny) and 0x02874ce7 not in deny
+assert bytes(new.read(0x5f6ad6,5))==bytes.fromhex('e8e5d5c2ff') # exact spec count
+assert bytes(new.read(0x5f5adf,5))==bytes.fromhex('e81ccabaff') # held spec
+assert bytes(new.read(0x1012a8,5))==bytes.fromhex('e8a3524e00') # melee grant zero ammo equip=3
 NX=new.size
 assert NX==0x2797000
 p=bytearray(P.Path('payload.bin').read_bytes())
@@ -87,7 +112,13 @@ symnative={
  'native_worker':0x57c410,'native_consume':0x2cc410,'category_vectors':0x2374900,'native_combo':0x2bc210,'readmem':0x16e50,'valid_vehicle':0x594140,
  'component':0x19ac10,'owner':0x49c710,'game_pending':0x57c900,
  'definition':0x58d7f0,'fit':0x56aee0,'remove_part':0x58fa40,'logmsg':0x2aa5c0,
-  'native_inventory_tick':0x224540,'native_item_count':0x2240c0,'native_item_grant':0x226900,
+   'native_held_melee':0x5fe2d0,'native_weapon_owner':0x5ee140,'native_weapon_lookup':0x5e0890,
+ 'native_weapon_snapshot':0x5f3010,'native_weapon_roots':0x5d8860,
+ 'native_weapon_enqueue':0x5e0320,'native_weapon_picker_tick':0x5e5b30,
+ 'weapon_catalog':0x23bc150,'weapon_catalog_count':0x23bf450,'weapon_catalog_ready':0x23bf454,
+ 'native_weapon_toast':0x5ee610,'weapon_pending_index':0x23c0550,'weapon_queue_head':0x23bf528,
+ 'weapon_picker_ready':0x23b3cc0,'weapon_queue_count':0x23bf52c,'weapon_give_pending':0x23c0558,
+ 'native_extended_text':0x2ee220,'native_inventory_tick':0x224540,'native_inventory_context':0x22cc30,'native_item_counts':0x2240d0,'native_item_grant':0x226900,
  'inventory_ready':0x19d07c8,'inventory_fault':0x19d07cc,
  'favorites_read':NX+0x20000,'favorites_write':NX+0x20008,'favorite_store':NX+0x20100,
  'native_pack':0x1cd50,'native_fill':0x2ed230,
@@ -161,6 +192,13 @@ patch.append((r,e,b'\xe8'+i32(NX+0x48551-r-5)));nf.append((r+1,1))
 redirect(0x2c2415,0x2bb700,'group_visible_hook')
 redirect(0x2c2556,0x2c73d0,'favorite_row')
 redirect(0x2c74f8,0x2e52c0,'favorite_width_hook')
+redirect(0x2c76e8,0x2d9bb0,'row_label_translate')
+redirect(0x2bc256,0x2d9bb0,'row_label_translate')
+# Actual text positions, including clipped labels from native widget renderers.
+for r in (0x2e2a39,0x2fe7c5,0x2ff6fa,0x3012f6,0x302bb1,0x305c9b,0x3066d8,
+ 0x306fd2,0x307eb5,0x30926e,0x309a92,0x311d60,0x311df0,0x31292a,0x312ae7,
+ 0x314ac4,0x3152b7,0x315b20,0x315c03,0x316ba7,0x31898b,0x318b82):
+ redirect(r,0x2ee220,'row_extended_text')
 # Verified direct calls to native AllocateWidget; inert outside the scoped icon row.
 for r in (0x2ddf4b,0x2e2c8f,0x2e8100,0x2e82e4,0x2e8870,0x2e8976,0x2e9483,
  0x2e9613,0x2fdbd4,0x2fddf9,0x2fe0b9,0x2ff1ca,0x2ffe1c,0x300823,
@@ -171,6 +209,14 @@ for r in (0x2ddf4b,0x2e2c8f,0x2e8100,0x2e82e4,0x2e8870,0x2e8976,0x2e9483,
  redirect(r,0x2e60a0,'row_rect_hook')
 r=0x117883;e=bytes(new.read(r,7));assert e==bytes.fromhex('488d15b6cc1000')
 patch.append((r,e,e[:3]+i32(sy['inventory_tick_hook']-r-7)));nf.append((r+3,1))
+redirect(0x5dfff6,0x5e5b30,'knife_picker_hook')
+# Only stock Give success callsites; error and unrelated toast paths untouched.
+redirect(0x5e4384,0x5ee610,'silent_give_toast5')
+redirect(0x5e43ab,0x5ee610,'silent_give_toast5')
+redirect(0x5e4112,0x5ee610,'silent_give_toast4')
+redirect(0x5e403b,0x5ee610,'silent_give_toast4')
+assert bytes(new.read(0x5e4121,5))==bytes.fromhex('e8aaa10100') # stock confirmation held reader
+assert bytes(new.read(0x5e5e78,5))==bytes.fromhex('e8a3a4ffff') # stock give enqueue
 redirect(0xc36da,0x263760,'register_cheats_default')
 redirect(0x31837c,0x2e1880,'nav_behavior')
 redirect(0x3184be,0x2ee180,'nav_text')
@@ -249,5 +295,5 @@ P.Path('patches.h').write_text(header)
 P.Path('payload.bin').write_bytes(p)
 j.update(plus2=True,plus3=True,patches=[[hex(r),e.hex(),d.hex()] for r,e,d in patch],native_fix=nf,addon_fix=af,unwind=uw,plus2_symbols={k:hex(v-NX) for k,v in sy.items() if NX<=v<NX+0x52000})
 P.Path('migration.json').write_text(json.dumps(j,indent=2))
-P.Path('plus2_symbols.h').write_text('\n'.join('#define ADD_'+k+' '+hex(sy[k]-NX) for k in ('menu_hook','tabs_hook','text_hook','position_hook','size_hook','text_impl','toolbar_render','render_header','render_selected_page','preferred_menu_height','root_begin_hook','root_resize_scope','vertical_drag','resize_hitbox','resize_mode','resize_width','resize_height','content_height_hook','finish_layout_hook','tuning_draw','tuning_tick','nav_behavior','world_first','world_label_dynamic','world_pending_type','world_section','world_objective','category_for_group','group_visible_hook','auto_mark','auto_consume','auto_consume_cat','auto_consume_busy','auto_mask','auto_generation','world_label_text','world_grouped','world_inventory','world_poly','register_cheats_default','favorite_row','favorite_width_hook','row_rect_hook','inventory_tick_hook','favorite_store','favorites_loaded','favorite_toggle','favorite_contains','record_destination','plus_emblem_key','plus_emblem_draw','plus_combo'))+'\n')
+P.Path('plus2_symbols.h').write_text('\n'.join('#define ADD_'+k+' '+hex(sy[k]-NX) for k in ('menu_hook','tabs_hook','text_hook','position_hook','size_hook','text_impl','toolbar_render','render_header','render_selected_page','preferred_menu_height','root_begin_hook','root_resize_scope','vertical_drag','resize_hitbox','resize_mode','resize_width','resize_height','content_height_hook','finish_layout_hook','tuning_draw','tuning_tick','nav_behavior','world_first','world_label_dynamic','world_pending_type','world_section','world_objective','category_for_group','group_visible_hook','auto_mark','auto_consume','auto_consume_cat','auto_consume_busy','auto_mask','auto_generation','world_label_text','world_grouped','world_inventory','world_poly','register_cheats_default','favorite_row','favorite_width_hook','row_rect_hook','row_label_translate','row_extended_text','inventory_tick_hook','knife_picker_hook','silent_give_toast5','silent_give_toast4','favorite_store','favorites_loaded','favorite_toggle','favorite_contains','record_destination','plus_emblem_key','plus_emblem_draw','plus_combo'))+'\n')
 print('Extended:',len(patch),'patches,',len(af)+len(nf),'fixups,',len(uw),'unwind records')

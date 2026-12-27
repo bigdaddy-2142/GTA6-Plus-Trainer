@@ -136,7 +136,7 @@ static DWORD W start(void *arg){
     // Pin the companion for the process lifetime: it has no safe live-unload path.
     HANDLE pin=0;
     if(!GetModuleHandleExW(5,(const WCHAR*)self,&pin))return 0;
-    start_log();logline("[GTA6 Plus V1.0.6] Startup; waiting for original vanilla 1.0.6.");
+    start_log();logline("[GTA6 Plus V1.0.6 Silent Refills] Startup; waiting for original vanilla 1.0.6.");
     HANDLE original=0,other=0;
     for(unsigned n=0;n<600;n++){
        BOOL a=GetModuleHandleExW(0,asiname,&original);

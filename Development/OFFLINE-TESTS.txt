@@ -1,90 +1,36 @@
-=== Mode 0 ===
-[GTA6 Plus V1.0.6] Startup; waiting for original vanilla 1.0.6.
-ACTIVE: selective V1.0.6 Plus port installed; original GTA6 file was not changed. Open menu with your saved key or Home.
-ROW  0 page 4 addon.blip.on
-ROW  1 page 4 addon.blip.people
-ROW  2 page 4 addon.blip.vehicles
-ROW  3 page 4 addon.blip.hostile
-ROW  4 page 4 addon.blip.dead
-ROW  5 page 4 addon.blip.wreck
-ROW  6 page 4 addon.blip.range
-ROW  7 page 4 addon.blip.maxped
-ROW  8 page 4 addon.blip.maxveh
-ROW  9 page 4 addon.blip.size
-ROW 10 page 4 addon.blip.a0.style
-ROW 11 page 4 addon.blip.a0.icon
-ROW 12 page 4 addon.blip.a0.pulse
-ROW 13 page 4 addon.blip.a1.style
-ROW 14 page 4 addon.blip.a1.icon
-ROW 15 page 4 addon.blip.a1.pulse
-ROW 16 page 4 addon.blip.a2.style
-ROW 17 page 4 addon.blip.a2.icon
-ROW 18 page 4 addon.blip.a2.pulse
-ROW 19 page 4 addon.blip.a3.style
-ROW 20 page 4 addon.blip.a3.icon
-ROW 21 page 4 addon.blip.a3.pulse
-ROW 22 page 4 addon.blip.a4.style
-ROW 23 page 4 addon.blip.a4.icon
-ROW 24 page 4 addon.blip.a4.pulse
-ROW 25 page 4 addon.blip.a5.style
-ROW 26 page 4 addon.blip.a5.icon
-ROW 27 page 4 addon.blip.a5.pulse
-ROW 28 page 4 addon.blip.a6.style
-ROW 29 page 4 addon.blip.a6.icon
-ROW 30 page 4 addon.blip.a6.pulse
-ROW 31 page 4 addon.blip.a7.style
-ROW 32 page 4 addon.blip.a7.icon
-ROW 33 page 4 addon.blip.a7.pulse
-ROW 34 page 4 addon.blip.a8.style
-ROW 35 page 4 addon.blip.a8.icon
-ROW 36 page 4 addon.blip.a8.pulse
-ROW 37 page 3 wesp.opacity.marker
-ROW 38 page 3 wesp.opacity.text
-ROW 39 page 2 esp.opacity.colours
-ROW 40 page 2 esp.opacity.faction
-ROW 41 page 2 esp.opacity.gang
-ROW 42 page 2 esp.opacity.tag
-ROW 43 page 5 plus.siren.env.enabled
-ROW 44 page 5 plus.siren.env.npc
-ROW 45 page 5 plus.siren.env.range
-ROW 46 page 5 plus.siren.env.intensity
-ROW 47 page 5 plus.siren.env.directional
-ROW 48 page 17 ui.menu.opacity
-ROW 49 page 17 theme.textshadow
-ROW 50 page 8 veh.bounce
-ROW 51 page 8 veh.bounce.intensity
-ROW 52 page 17 theme.screenposition
-ROW 53 page 6 plus.parachute.unlimited
+Selective port: 30 patch groups 228 external references 19 unwind records; original file unchanged
+Extended: 160 patches, 693 fixups, 150 unwind records
+PE DLL generated: 447488 bytes, 28 imports, 16 unwind records
+Entry RVA 0x2019 image size 0x73000 imports ['CloseHandle', 'CreateFileW', 'CreateThread', 'CreateToolhelp32Snapshot', 'DisableThreadLibraryCalls', 'FlushInstructionCache', 'FreeLibrary', 'GetCurrentProcess', 'GetCurrentProcessId', 'GetCurrentThreadId', 'GetLastError', 'GetModuleFileNameW', 'GetModuleHandleExW', 'GetThreadContext', 'MoveFileExW', 'OpenThread', 'ReadFile', 'ResumeThread', 'RtlAddFunctionTable', 'RtlDeleteFunctionTable', 'Sleep', 'SuspendThread', 'Thread32First', 'Thread32Next', 'VirtualAlloc', 'VirtualFree', 'VirtualProtect', 'WriteFile']
+
+Run 0:
 ROW 54 page 1 plus.knives.unlimited
+ROW 55 page 1 plus.basketballs.unlimited
 PASS native 1.0.6 color reader: updated registry stride and 50% RGB-preserving opacity.
 PASS menu opacity: both geometry buffers, native navigation retained, prior HUD untouched; scoped shadow and bottom-right anchor; defaults unchanged.
 PASS Vehicle Bounce: compatible backend availability, 5-second readiness, clamp, disable, and game loading gate.
 PASS matching MapBlips backend, actual bridge writes, enable/disable, reference balance, and invalid magic refusal.
 PASS World ESP: only two global Colours controls, all five categories, shared marker and label scopes, grouped items/keypads, polygon alpha, new label geometry only, zero and full opacity.
-PASS unlimited items: native inventory tick retained, separate toggles, zero-only grants, negative count rejection, loading delay and cooldown.
+PASS silent automatic knife and basketball Give; delayed native completion, partial success, cancellation, same-item manual toast, initial basketball, ownership loss, holster, re-enable and no duplicates.
+PASS unlimited items: stock held reader and actual native weapon enqueue; zero generic item count with valid melee ownership; exact replacements with real Unarmed 5595784F; 11 identical Survival Knife -> Unarmed transitions replayed, including zero-owner dropped instance with checked reads; holster, failed reads, changed character and different weapon do not grant; parachute unchanged.
 PASS Preview 3 toolbar: wrapping, 18 groups, remembered subpage, native search reset/persistence, native keybinds and page IDs.
 PASS Preview 3 Activated: live enabled/modified values, associated settings, disabled/hidden/action filtering, balanced collapsed groups, empty state, native navigation.
 PASS Favorites: clickable leading stars, original row dimensions restored, actions supported, separate persistent file, reload, remove and two-column Favorites. Money mixed-section routing and ESP/cheat preservation.
-PASS Plus provenance: all 55 registered keys match; unrelated and similarly named native keys excluded; actual original rectangle allocator confirms leading space (including nonzero native indentation), right edge unchanged, vertical centering at different row heights, one icon per row, clipped rows ignored, and row origin/width/cursor restored.
+PASS actual label boundary: native basic and extended text with reset X corrected to after star/Plus; actual label Y controls icon alignment; right-side values unchanged.
+PASS Plus provenance: all 56 registered keys match; unrelated and similarly named native keys excluded; actual original rectangle allocator confirms leading space (including nonzero native indentation), right edge unchanged, vertical centering at different row heights, one icon per row, clipped rows ignored, and row origin/width/cursor restored.
 PASS layout: shared columns across native source pages, original row/card callbacks, full-width cards, disabled gates, narrow-window fallback, all requested destinations, Cheats rail and search.
 PASS Money tab: mixed-section money rows moved, robbery group included, unrelated player row remains under Player, two-column render.
 PASS Keep my save clean registration defaults ON, other native cheats unchanged.
 PASS Preview 3 resize: root-only bottom edge, height clamp, corner resize, non-root preservation, visible grip and footer spacing.
 PASS native tuning: emblem inset and cursor restoration on every custom combo, equal, mixed and out-of-range wheel readback, 42-level fitting, staggered height/size, kit and restore, refusal, cancellation, timeout.
 PASS Mod Shop auto-apply: actual selection detour, fitted mismatch, stock removal, worker busy, one-shot, generation invalidation, manual apply.
-PASS 131 patches, 606 fixups, 55 registered rows, 89 lookups; marker/text alpha; absent MapBlips; disabled siren.
+PASS 160 patches, 693 fixups, 56 registered rows, 91 lookups; marker/text alpha; absent MapBlips; disabled siren.
 
-=== Mode 1 ===
-[GTA6 Plus V1.0.6] Startup; waiting for original vanilla 1.0.6.
-REFUSED: original registry/render initialization has already started. Full restart required; no native bytes changed.
+Run 1:
 PASS refusal mode 1; no patch writes.
 
-=== Mode 2 ===
-[GTA6 Plus V1.0.6] Startup; waiting for original vanilla 1.0.6.
-REFUSED: original trainer is not the exact supported vanilla 1.0.6 (or is already modified).
+Run 2:
 PASS refusal mode 2; no patch writes.
 
-=== Mode 3 ===
-[GTA6 Plus V1.0.6] Startup; waiting for original vanilla 1.0.6.
-REFUSED: trainer already initializing or threads not quiescent; original bytes unchanged.
+Run 3:
 PASS refusal mode 3; no patch writes.

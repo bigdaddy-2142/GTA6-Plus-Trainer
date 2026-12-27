@@ -1,4 +1,4 @@
-# GTA6 Plus Trainer v1.0.6 — Development
+# GTA6 Plus Trainer 1.0.6 v1.0 — Development
 
 These are the Plus companion's C implementation, assembly shims, Python build tools, generated patch metadata, and offline tests. The original trainer and all game files are separate dependencies. The source snapshot does not contain third-party binaries, the previous Plus executable, or generated payload bytes.
 
@@ -26,7 +26,7 @@ python3 extend106.py /path/to/original-trainer.dll
 python3 make_pe.py
 ```
 
-The output is `GTA6 Plus V1.0.6.asi`. The release copy is named `GTA6-Plus-v1.0.6.asi`. The build produces the legacy bridge payload locally; this repository is not a standalone build without those exact inputs. The generated patch metadata is published for transparency.
+The output is `GTA6 Plus V1.0.6.asi`. The release copy is named `GTA6-Plus-1.0.6-v1.0.asi`. The build produces the legacy bridge payload locally; this repository is not a standalone build without those exact inputs. The generated patch metadata is published for transparency.
 
 ## Offline regression tests
 
@@ -38,4 +38,4 @@ gcc -O2 -o test_loader test_loader.c test_resize_shim.s
 ./test_loader /path/to/original-trainer.dll "GTA6 Plus V1.0.6.asi" 3
 ```
 
-All four modes passed against the rebuilt v1.0.6 companion. The startup version label is now plain v1.0.6; the existing neon Plus icon remains part of the UI. The icon-layout hotfix reserves the actual native widget origin and centers each icon using its allocated rectangle. Regression tests invoke the original native rectangle allocator, including nonzero indentation and different heights. See [OFFLINE-TESTS.txt](OFFLINE-TESTS.txt) for the results. These tests use mocked interfaces, not a live Windows game session.
+All four modes passed against the rebuilt 1.0.6 v1.0 companion. The startup log identifies the Silent Refills build. Silent automatic knife and basketball grants use the original equipment queue, and manual Give notifications remain enabled. The existing neon Plus icon remains part of the UI. The icon-layout hotfix reserves the actual native widget origin and centers each icon using its allocated rectangle. Regression tests invoke the original native rectangle allocator, including nonzero indentation and different heights. See [OFFLINE-TESTS.txt](OFFLINE-TESTS.txt) for the results. These tests use mocked interfaces, not a live Windows game session.

@@ -10,6 +10,8 @@ text_impl:
 .globl text_dispatch
 .type text_dispatch,@function
 text_dispatch:
+ cmpb $0,row_label_active(%rip)
+ jne text_hook
  cmpb $0,shadow_active(%rip)
  je text_impl
  jmp text_hook

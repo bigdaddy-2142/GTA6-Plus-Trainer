@@ -305,10 +305,10 @@ int main(int argc,char**argv){
  stub(0x3ef270,vanilla);stub(0x2d7ea0,vanilla);stub(0x263760,row);stub(0x2aa5c0,logger);stub(0x2cc290,lookup);stub(0x2d86d0,avail);
  stub(0x2da1c0,getfloat);stub(0x2d09d0,getbool);stub(0x1cd50,pack);stub(0x4f92c0,vanilla);stub(0x4ffb00,vanilla);
  ((void(W*)(void))(extra+0x50000))();
- assert(rows==55&&native==1);
+ assert(rows==56&&native==1);
  for(int i=0;i<rows;i++){assert(!strstr(keys[i],"indoor"));for(int j=i+1;j<rows;j++)assert(strcmp(keys[i],keys[j]));}
  ((void(W*)(void))(extra+0x50040))();
- assert(native==2&&bound>=55);
+ assert(native==2&&bound>=56);
  opacity=lookup("ui.menu.opacity");shadow=lookup("theme.textshadow");position=lookup("theme.screenposition");bounce=lookup("veh.bounce");
  assert(pages[opacity]==17&&pages[shadow]==17&&pages[position]==17&&pages[bounce]==8);
  assert(available[opacity]==1&&available[shadow]==1&&available[position]==1&&available[bounce]==3);
