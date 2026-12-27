@@ -10,13 +10,13 @@
 
 ## Downloads
 
-Get the latest Plus build from the [Releases page](https://github.com/bigdaddy-2142/GTA6-Plus-Trainer/releases/latest).
+Download the complete Plus package from the [Releases page](https://github.com/bigdaddy-2142/GTA6-Plus-Trainer/releases/latest). The ZIP includes both the Plus companion ASI and compatible `MapBlips.asi`.
 
 Browse the [source files and build instructions](Development/README.md) in the Development directory, or download the dedicated source ZIP from the release assets. Building from source requires the exact external inputs listed in the development guide.
 
 ## Plus features
 
-- **Custom MapBlips:** vehicle and pedestrian icons with configurable categories, appearance, range and style (compatible MapBlips backend required).
+- **Custom MapBlips:** vehicle and pedestrian icons with configurable categories, appearance, range and style (compatible MapBlips backend included in the release ZIP).
 - **Directional police lights:** adjustable environmental red/blue emergency lighting.
 - **ESP opacity:** independent World ESP marker and label opacity, plus opacity controls for regular ESP color groups.
 - **Extended vehicle tuning:** wheel size, ride height, tire width, wheel offset, camber, tire profile, lift kit and tuning restoration.
@@ -31,8 +31,8 @@ Browse the [source files and build instructions](Development/README.md) in the D
 
 1. Fully exit your game and launcher, and back up your trainer configuration and saves.
 2. Install the unmodified **Travers GTA6 Trainer v1.0.6** using your existing ASI/DLL loader.
-3. Remove older Plus companions. Extract the release ZIP and copy the Plus ASI from the `plugins` folder into the same active plugin directory as your original trainer. Alternatively, download the standalone Plus ASI.
-4. If you already use the compatible MapBlips backend, retain it for Custom MapBlips and Vehicle Bounce. The optional backend is a separate dependency and is not included in this public package.
+3. Remove older Plus companions. Extract the release ZIP and copy both ASI files from the `plugins` folder into the same active plugin directory as your original trainer.
+4. Back up and replace any older `MapBlips.asi` with the bundled compatible version. Do not load duplicate copies. MapBlips is required for Custom MapBlips and Vehicle Bounce; users who already have the matching backend can use the standalone Plus ASI instead.
 5. Launch the game and open the trainer with your existing menu binding (Home by default for the Plus setup).
 
 ## Compatibility and support
