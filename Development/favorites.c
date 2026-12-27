@@ -8,8 +8,7 @@ extern void native_line(void*,const float*,const float*,u32,float);
 extern void native_poly(void*,const float*,int,u32);
 static u8 favorites_loaded,favorites_dirty;
 static int favorite_id=-1;
-static u8 *favorite_window;
-static float favorite_x,favorite_w;
+static int favorite_inset;
 static void favorites_load(void){
  if(favorites_loaded)return;
  favorites_loaded=1;
@@ -63,34 +62,28 @@ static void favorite_star(void*dl,float x,float y,int on,int hover){
    else native_line(dl,a,b,c,1.15f);
  }
 }
-/* Hook the width acquisition only after the native row's visibility checks.
-   Reserve leading space without advancing the row or altering its actual value. */
-float favorite_width_hook(void){
- float width=native_width();
- if(favorite_id<0||!gui_context||favorite_window||!(width>=96&&width<32768))return width;
- Registry r=snapshot_registry();u64 h=favorite_key(&r,favorite_id);
- if(!h||!record_usable(&r,favorite_id))return width;
- u8*w=ptr(gui_context,0x1fa90);if(!w)return width;
- float x=*(float*)(w+0x2d4),y=*(float*)(w+0x2d8);
- if(!(x>-32768&&x<32768&&y>-32768&&y<32768))return width;
- float bb[4]={x,y,x+20,y+22};u8 hover=0,held=0;
+
+static void favorite_draw_slot(void*dl,float*bb,u64 h){
+ u8 hover=0,held=0;
  int gid=(int)(0x76aa91bdu^(u32)h^(u32)(h>>32));if(!gid)gid=0x76aa91bd;
  int on=favorite_contains(h);
  if(native_behavior(bb,gid,&hover,&held))on=favorite_toggle(h);
- favorite_star(w+0x58,x+9,y+10,on,hover);
+ favorite_star(dl,bb[0]+9,(bb[1]+bb[3])*0.5f,on,hover);
+}
+/* Only after native row visibility / registry checks. */
+float favorite_width_hook(void){
+ float width=native_width();
+ if(favorite_id<0||favorite_inset||icon_scope.window)return width;
+ Registry r=snapshot_registry();u64 h=favorite_key(&r,favorite_id);
+ if(!h||!record_usable(&r,favorite_id))return width;
  const char*key=*(const char**)(r.start+favorite_id*0x120);
- float inset=20;
- if(plus_emblem_key(key)){plus_emblem_draw(w+0x58,x+29,y+10);inset+=19;}
- favorite_window=w;favorite_x=x;favorite_w=*(float*)(w+0x2cc);
- *(float*)(w+0x2d4)=x+inset;*(float*)(w+0x2cc)=width-inset;
- return width-inset;
+ favorite_inset=row_icons_begin(width,h,plus_emblem_key(key));
+ return favorite_inset?width-icon_scope.inset:width;
 }
 void favorite_row(int id){
  if(favorite_id!=-1){native_row(id);return;}
- favorite_id=id;favorite_window=0;
+ favorite_id=id;favorite_inset=0;
  native_row(id);
- if(favorite_window&&gui_context&&ptr(gui_context,0x1fa90)==favorite_window){
-   *(float*)(favorite_window+0x2d4)=favorite_x;*(float*)(favorite_window+0x2cc)=favorite_w;
- }
- favorite_window=0;favorite_id=-1;
+ if(favorite_inset)row_icons_end();
+ favorite_inset=0;favorite_id=-1;
 }

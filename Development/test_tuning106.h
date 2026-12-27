@@ -17,7 +17,8 @@ static void W t_native_category(int x){assert(x==1);t_draw_calls++;}
 static void W t_worker(Q v,Q t){assert(v==t_vehicle||!v);t_worker_calls++;}
 static bool W t_combo(const char*l,int*idx,const char*const*a,int count,const char*h){
  assert(count>=1&&count<=64&&*idx>=0&&*idx<count);
- assert(*(float*)(window+0x2d4)==59&&*(float*)(window+0x2cc)==981);
+ assert(*(float*)(window+0x2d4)==59&&*(float*)(window+0x2cc)==981&&*(float*)(window+0x2c8)==54);
+ icon_geometry(19,38);
  for(int i=0;i<count;i++)assert(a[i]&&strlen(a[i])<100);
  if(!strncmp(l,"Wheel size - ",13)){int j=strstr(l,"both")?0:strstr(l,"front")?1:2;snprintf(t_size[j],100,"%s",a[*idx]);}
  if(strstr(l,"status"))snprintf(t_status_text,sizeof t_status_text,"%s",a[0]);
@@ -47,7 +48,7 @@ static void W t_logmsg(const char*s,...){(void)s;}
 static void (W *t_tick)(Q,Q);static void (W*t_draw)(int);
 static Q t_now=1000;
 static void t_run(int ticks){for(int i=0;i<ticks;i++){t_now+=400;t_tick(t_vehicle,t_now);}}
-static void t_show(void){t_draw(1);assert(*(float*)(window+0x2d4)==40&&*(float*)(window+0x2cc)==1000);}
+static void t_show(void){t_draw(1);assert(*(float*)(window+0x2d4)==40&&*(float*)(window+0x2cc)==1000&&*(float*)(window+0x2c8)==35);}
 static void t_choose(const char*l,const char*v){t_pick_label=l;t_pick_value=v;t_show();assert(!t_pick_label);}
 static U t_hash(const char*s){U h=0;while(*s){h+=(unsigned char)*s++;h+=h<<10;h^=h>>6;}h+=h<<3;h^=h>>11;h+=h<<15;return h;}
 static void t_ready(void){t_run(2);t_show();assert(strstr(t_status_text,"Ready")||strstr(t_status_text,"verified")||strstr(t_status_text,"rejected")||strstr(t_status_text,"out"));}

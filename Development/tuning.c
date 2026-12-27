@@ -17,9 +17,9 @@ extern void native_category(int);
 extern void native_worker(Q,Q);
 extern bool native_combo(const char*,int*,const char* const*,int,const char*);
 static bool plus_combo(const char*label,int*id,const char*const*choices,int count,const char*help){
- EmblemLayout l=emblem_begin();
+ int l=emblem_begin();
  bool result=native_combo(label,id,choices,count,help);
- emblem_end(&l);
+ emblem_end(l);
  return result;
 }
 extern bool readmem(Q,void*,Q);

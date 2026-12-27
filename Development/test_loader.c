@@ -257,6 +257,23 @@ static void resizetest(void){
 }
 static int W present(unsigned f,const uint16_t*n,H*out){assert(!f);*out=backend;refs++;return 1;}
 static int W backendfree(H h){assert(h==backend&&refs==1);refs--;return 1;}
+/* Invoke the actual original 1.0.6 native rectangle allocator via the
+   relocated Plus hook. The layout uses a nonzero indentation deliberately.
+   Set explicit widget height so no mocked font metrics are required. */
+static int rect_visible=1;
+static unsigned char W iconvisible(float*r){assert(r[3]>r[1]);return rect_visible;}
+static void icon_geometry(float inset,float height){
+ union {uint64_t u;float f[2];} sz={0};
+ float rect[4];sz.f[1]=height;
+ *(float*)(window+0x2d8)=30;
+ window[0x2ec]=0;guictx[0x21378]=0;
+ *(float*)(guictx+0x20c48)=0;
+ float*(W*alloc)(float*,uint64_t,float)=(void*)(extra+ADD_row_rect_hook);
+ assert(alloc(rect,sz.u,0)==rect);
+ assert(rect[0]==40+inset&&rect[1]==30&&rect[2]==1035&&rect[3]==30+height);
+ assert(*(float*)(window+0x2d8)>=30+height);
+ *(float*)(window+0x2d8)=30;
+}
 #include "test_tuning106.h"
 #include "test_world106.h"
 #include "test_extra106.h"

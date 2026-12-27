@@ -93,22 +93,53 @@ void plus_emblem_draw(void*dl,float x,float y){
  emblem_line(dl,x-3,y,x+3,y,core,2.1f);
  emblem_line(dl,x,y-3,x,y+3,core,2.1f);
 }
-/* Custom Plus controls don't have registry rows. Use the same badge on
-   their existing native combo widgets without changing labels/IDs. */
-typedef struct {u8 *window;float x,width;} EmblemLayout;
-static EmblemLayout emblem_begin(void){
- EmblemLayout l={0,0,0};
- if(!gui_context)return l;
- u8*w=ptr(gui_context,0x1fa90);if(!w)return l;
- float width=native_width(),x=*(float*)(w+0x2d4),y=*(float*)(w+0x2d8);
- if(!(width>=96&&width<32768&&x>-32768&&x<32768&&y>-32768&&y<32768))return l;
- l.window=w;l.x=x;l.width=*(float*)(w+0x2cc);
- plus_emblem_draw(w+0x58,x+9,y+10);
- *(float*)(w+0x2d4)=x+19;*(float*)(w+0x2cc)=width-19;
- return l;
+
+/* Native AllocateWidget (2e60a0) uses window+2c8 PLUS the context
+   indentation (20c4c), NOT the exported cursor at window+2d4.
+   Reserve the real left edge and keep the native right edge unchanged.
+   Use the allocated rectangle itself for the icon and hit-box Y. */
+extern float *native_rect(float*,u64,float);
+extern u8 native_rect_visible(float*);
+static void favorite_draw_slot(void*,float*,u64);
+typedef struct {
+ u8 *window; float base,cursor,width,inset,left,y; u64 key; u8 plus,drawn;
+} RowIconLayout;
+static RowIconLayout icon_scope;
+static int row_icons_begin(float width,u64 key,int plus){
+ if(icon_scope.window||!gui_context||!(width>=96&&width<32768))return 0;
+ u8*w=ptr(gui_context,0x1fa90);if(!w)return 0;
+ float base=*(float*)(w+0x2c8),cursor=*(float*)(w+0x2d4),y=*(float*)(w+0x2d8);
+ float left=base+*(float*)(gui_context+0x20c4c);
+ float inset=(key?20.0f:0)+(plus?19.0f:0);
+ if(!inset||!(left>-32768&&left<32768&&cursor>-32768&&cursor<32768&&y>-32768&&y<32768))return 0;
+ icon_scope=(RowIconLayout){w,base,cursor,*(float*)(w+0x2cc),inset,left,y,key,plus,0};
+ *(float*)(w+0x2c8)=base+inset;
+ *(float*)(w+0x2d4)=cursor+inset;
+ *(float*)(w+0x2cc)=width-inset;
+ return 1;
 }
-static void emblem_end(const EmblemLayout*l){
+static void row_icons_end(void){
+ RowIconLayout*l=&icon_scope;
  if(l->window&&gui_context&&ptr(gui_context,0x1fa90)==l->window){
-   *(float*)(l->window+0x2d4)=l->x;*(float*)(l->window+0x2cc)=l->width;
+   *(float*)(l->window+0x2c8)=l->base;
+   *(float*)(l->window+0x2d4)=l->cursor;
+   *(float*)(l->window+0x2cc)=l->width;
  }
+ l->window=0;
 }
+float *row_rect_hook(float*out,u64 size,float minimum){
+ float *r=native_rect(out,size,minimum);
+ RowIconLayout*l=&icon_scope;
+ if(!l->window||l->drawn||!r||!gui_context||ptr(gui_context,0x1fa90)!=l->window)return r;
+ float x=l->left,y=r[1],h=r[3]-y,dx=r[0]-(x+l->inset),dy=y-l->y;
+ /* Ignore nested/right-side control allocations, and clipped rows. */
+ if(!(dx>=-1&&dx<=1&&dy>=-1&&dy<=1&&h>=14&&h<128&&r[2]>r[0]))return r;
+ l->drawn=1;
+ if(!native_rect_visible(r))return r;
+ float cy=y+h*0.5f;
+ if(l->key){float bb[4]={x,y,x+20,r[3]};favorite_draw_slot(l->window+0x58,bb,l->key);}
+ if(l->plus)plus_emblem_draw(l->window+0x58,x+(l->key?29.0f:9.0f),cy);
+ return r;
+}
+static int emblem_begin(void){return row_icons_begin(native_width(),0,1);}
+static void emblem_end(int begun){if(begun)row_icons_end();}

@@ -74,7 +74,7 @@ symnative={
  'registry_begin':0x1b919d0,'registry_end':0x1b919d8,'registry_values':0x1b97490,
  'registry_generation':0x1499e28,'native_groups':0x1b919f0,
  'native_begin':0x2deee0,'native_avail_height':0x2e54a0,'native_finish_layout':0x30a170,
-   'native_behavior':0x2e1880,
+   'native_behavior':0x2e1880,'native_rect':0x2e60a0,'native_rect_visible':0x2e6040,
  'world_marker_factor':NX+0x51a00,'world_text_factor':NX+0x51a04,
  'native_world_first':0x62e950,'native_world_inventory':0x62cd10,
  'native_world_target':0x62b690,'native_world_label':0x62ef80,
@@ -161,6 +161,14 @@ patch.append((r,e,b'\xe8'+i32(NX+0x48551-r-5)));nf.append((r+1,1))
 redirect(0x2c2415,0x2bb700,'group_visible_hook')
 redirect(0x2c2556,0x2c73d0,'favorite_row')
 redirect(0x2c74f8,0x2e52c0,'favorite_width_hook')
+# Verified direct calls to native AllocateWidget; inert outside the scoped icon row.
+for r in (0x2ddf4b,0x2e2c8f,0x2e8100,0x2e82e4,0x2e8870,0x2e8976,0x2e9483,
+ 0x2e9613,0x2fdbd4,0x2fddf9,0x2fe0b9,0x2ff1ca,0x2ffe1c,0x300823,
+ 0x300969,0x300ff2,0x3013b2,0x30274e,0x302cd9,0x30584c,0x30590a,
+ 0x306b80,0x306c40,0x30c1e8,0x30f2ce,0x310fd6,0x311c8c,0x31282f,
+ 0x3142dd,0x314829,0x314c7b,0x31567b,0x31645e,0x3166fc,0x317444,
+ 0x3174e5,0x3175bd,0x3176ea,0x318123,0x318fa9,0x319562,0x319c98):
+ redirect(r,0x2e60a0,'row_rect_hook')
 r=0x117883;e=bytes(new.read(r,7));assert e==bytes.fromhex('488d15b6cc1000')
 patch.append((r,e,e[:3]+i32(sy['inventory_tick_hook']-r-7)));nf.append((r+3,1))
 redirect(0xc36da,0x263760,'register_cheats_default')
@@ -241,5 +249,5 @@ P.Path('patches.h').write_text(header)
 P.Path('payload.bin').write_bytes(p)
 j.update(plus2=True,plus3=True,patches=[[hex(r),e.hex(),d.hex()] for r,e,d in patch],native_fix=nf,addon_fix=af,unwind=uw,plus2_symbols={k:hex(v-NX) for k,v in sy.items() if NX<=v<NX+0x52000})
 P.Path('migration.json').write_text(json.dumps(j,indent=2))
-P.Path('plus2_symbols.h').write_text('\n'.join('#define ADD_'+k+' '+hex(sy[k]-NX) for k in ('menu_hook','tabs_hook','text_hook','position_hook','size_hook','text_impl','toolbar_render','render_header','render_selected_page','preferred_menu_height','root_begin_hook','root_resize_scope','vertical_drag','resize_hitbox','resize_mode','resize_width','resize_height','content_height_hook','finish_layout_hook','tuning_draw','tuning_tick','nav_behavior','world_first','world_label_dynamic','world_pending_type','world_section','world_objective','category_for_group','group_visible_hook','auto_mark','auto_consume','auto_consume_cat','auto_consume_busy','auto_mask','auto_generation','world_label_text','world_grouped','world_inventory','world_poly','register_cheats_default','favorite_row','favorite_width_hook','inventory_tick_hook','favorite_store','favorites_loaded','favorite_toggle','favorite_contains','record_destination','plus_emblem_key','plus_emblem_draw','plus_combo'))+'\n')
+P.Path('plus2_symbols.h').write_text('\n'.join('#define ADD_'+k+' '+hex(sy[k]-NX) for k in ('menu_hook','tabs_hook','text_hook','position_hook','size_hook','text_impl','toolbar_render','render_header','render_selected_page','preferred_menu_height','root_begin_hook','root_resize_scope','vertical_drag','resize_hitbox','resize_mode','resize_width','resize_height','content_height_hook','finish_layout_hook','tuning_draw','tuning_tick','nav_behavior','world_first','world_label_dynamic','world_pending_type','world_section','world_objective','category_for_group','group_visible_hook','auto_mark','auto_consume','auto_consume_cat','auto_consume_busy','auto_mask','auto_generation','world_label_text','world_grouped','world_inventory','world_poly','register_cheats_default','favorite_row','favorite_width_hook','row_rect_hook','inventory_tick_hook','favorite_store','favorites_loaded','favorite_toggle','favorite_contains','record_destination','plus_emblem_key','plus_emblem_draw','plus_combo'))+'\n')
 print('Extended:',len(patch),'patches,',len(af)+len(nf),'fixups,',len(uw),'unwind records')

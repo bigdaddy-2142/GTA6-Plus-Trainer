@@ -32,34 +32,43 @@ static void refilltest(void){
  count_k=0;settings[k]=0;tick();assert(grant_k==2&&inventory_original==17);
  wr32(m+0x19d07c8,0);puts("PASS unlimited items: native inventory tick retained, separate toggles, zero-only grants, negative count rejection, loading delay and cooldown.");
 }
+static float tested_height=30;
 static int star_click,star_lines,star_tris,emblem_lines,emblem_diamonds,tagged_row;
 static unsigned char W starbehavior(float*b,int id,unsigned char*h,unsigned char*held){
- assert(b[0]==40&&b[1]==30&&b[2]==60&&b[3]==52&&id);*h=1;*held=0;
+ assert(b[0]==40&&b[1]==30&&b[2]==60&&b[3]==30+tested_height&&id);*h=1;*held=0;
  int result=star_click;star_click=0;return result;
 }
 static void W starline(void*d,const float*a,const float*b,unsigned c,float w){
  assert(d==window+0x58&&w>0);
- if(c==0xffbd45ffu||c==0xffefd740u||c==0xfff1ceffu)emblem_lines++;else star_lines++;
+ for(int i=0;i<2;i++){assert(a[i]>=0&&b[i]>=0);}
+ float center=30+tested_height*0.5f;
+ assert(a[1]>=center-7.01f&&a[1]<=center+7.01f&&b[1]>=center-7.01f&&b[1]<=center+7.01f);
+ if(c==0xffbd45ffu||c==0xffefd740u||c==0xfff1ceffu){if(tagged_row)assert(a[0]>=62&&b[0]>=62&&a[0]<79&&b[0]<79);else assert(a[0]>=42&&b[0]>=42&&a[0]<57&&b[0]<57);emblem_lines++;}
+ else {assert(a[0]>=42&&b[0]>=42&&a[0]<=56&&b[0]<=56);star_lines++;}
 }
 static void W starpoly(void*d,const float*a,int n,unsigned c){
  assert(d==window+0x58);
- if(n==4){assert(c==0xe63e1730u&&a[0]==a[4]&&a[2]-a[6]==14&&a[5]-a[1]==14);emblem_diamonds++;}
- else {assert(n==3);star_tris++;}
+ if(n==4){assert(a[1]==30+tested_height*0.5f-7&&c==0xe63e1730u&&a[0]==a[4]&&a[2]-a[6]==14&&a[5]-a[1]==14);emblem_diamonds++;}
+ else {assert(n==3&&a[0]==49&&a[1]==30+tested_height*0.5f);star_tris++;}
 }
 static void W starrow(int i){
  assert(i==0||i==8);
  float width=((float(W*)(void))(extra+ADD_favorite_width_hook))();
  float inset=tagged_row?39:20;
- assert(width==1000-inset&&*(float*)(window+0x2d4)==40+inset&&*(float*)(window+0x2cc)==1000-inset);
+ assert(width==1000-inset&&*(float*)(window+0x2d4)==40+inset&&*(float*)(window+0x2cc)==1000-inset&&*(float*)(window+0x2c8)==35+inset);
+ icon_geometry(inset,tested_height);
+ // A second native allocation in the same logical option must not draw another icon.
+ icon_geometry(inset,tested_height);
 }
 static void favoritestest(void){
  // Actual relocated star insertion and native width/cursor restoration.
- stub(0x2c73d0,starrow);stub(0x2e1880,starbehavior);stub(0x2ec8a0,starline);stub(0x2f0940,starpoly);
+ stub(0x2c73d0,starrow);stub(0x2e1880,starbehavior);stub(0x2ec8a0,starline);stub(0x2f0940,starpoly);stub(0x2e6040,iconvisible);
+ *(float*)(window+0x2c8)=35;*(float*)(guictx+0x20c4c)=5;
  *(float*)(window+0x2d4)=40;*(float*)(window+0x2d8)=30;*(float*)(window+0x2cc)=1000;
  void(W*row_with_star)(int)=(void*)(extra+ADD_favorite_row);
  star_click=1;row_with_star(0);
- assert(star_tris==10&&fav_writes==1&&*(float*)(window+0x2d4)==40&&*(float*)(window+0x2cc)==1000);
- star_click=1;row_with_star(8);assert(fav_writes==2&&star_tris==20);
+ assert(star_tris==10&&fav_writes==1&&*(float*)(window+0x2d4)==40&&*(float*)(window+0x2cc)==1000&&*(float*)(window+0x2c8)==35);
+ tested_height=38;star_click=1;row_with_star(8);assert(fav_writes==2&&star_tris==20);
  // Force a fresh load from the mock disk, and render the Favorites page.
  extra[ADD_favorites_loaded]=0;memset(extra+ADD_favorite_store,0,sizeof fav_file);
  stub(0x2c73d0,actualrow);
@@ -98,9 +107,13 @@ static void emblemtest(void){
  void*old=*(void**)records;putptr(records,keys[53]);
  tagged_row=1;draw(0);
  assert(emblem_lines==before_lines+8&&emblem_diamonds==before_diamonds+1);
- assert(*(float*)(window+0x2d4)==40&&*(float*)(window+0x2cc)==1000);
+ assert(*(float*)(window+0x2d4)==40&&*(float*)(window+0x2cc)==1000&&*(float*)(window+0x2c8)==35);
+ // A clipped native rectangle neither draws nor handles a star click.
+ int before=emblem_diamonds,writes=fav_writes;
+ rect_visible=0;star_click=1;draw(0);assert(emblem_diamonds==before&&fav_writes==writes&&star_click==1);
+ rect_visible=1;star_click=0;
  putptr(records,old);tagged_row=0;stub(0x2c73d0,actualrow);
- puts("PASS Plus provenance: all 55 registered keys match; unrelated and similarly named native keys excluded; neon geometry drawn beside the favorite star only on a Plus row; row width/cursor restored.");
+ puts("PASS Plus provenance: all 55 registered keys match; unrelated and similarly named native keys excluded; actual original rectangle allocator confirms leading space (including nonzero native indentation), right edge unchanged, vertical centering at different row heights, one icon per row, clipped rows ignored, and row origin/width/cursor restored.");
 }
 
 static void moneytest(void){

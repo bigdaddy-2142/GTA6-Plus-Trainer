@@ -38,4 +38,4 @@ gcc -O2 -o test_loader test_loader.c test_resize_shim.s
 ./test_loader /path/to/original-trainer.dll "GTA6 Plus V1.0.6.asi" 3
 ```
 
-All four modes passed against the rebuilt v1.0.6 companion. The startup version label is now plain v1.0.6; the existing neon Plus icon remains part of the UI. See [OFFLINE-TESTS.txt](OFFLINE-TESTS.txt) for the results. These tests use mocked interfaces, not a live Windows game session.
+All four modes passed against the rebuilt v1.0.6 companion. The startup version label is now plain v1.0.6; the existing neon Plus icon remains part of the UI. The icon-layout hotfix reserves the actual native widget origin and centers each icon using its allocated rectangle. Regression tests invoke the original native rectangle allocator, including nonzero indentation and different heights. See [OFFLINE-TESTS.txt](OFFLINE-TESTS.txt) for the results. These tests use mocked interfaces, not a live Windows game session.

@@ -1,9 +1,4 @@
-Selective port: 30 patch groups 228 external references 19 unwind records; original file unchanged
-Extended: 89 patches, 563 fixups, 132 unwind records
-PE DLL generated: 408064 bytes, 28 imports, 16 unwind records
-Entry RVA 0x2019 image size 0x6a000 imports ['CloseHandle', 'CreateFileW', 'CreateThread', 'CreateToolhelp32Snapshot', 'DisableThreadLibraryCalls', 'FlushInstructionCache', 'FreeLibrary', 'GetCurrentProcess', 'GetCurrentProcessId', 'GetCurrentThreadId', 'GetLastError', 'GetModuleFileNameW', 'GetModuleHandleExW', 'GetThreadContext', 'MoveFileExW', 'OpenThread', 'ReadFile', 'ResumeThread', 'RtlAddFunctionTable', 'RtlDeleteFunctionTable', 'Sleep', 'SuspendThread', 'Thread32First', 'Thread32Next', 'VirtualAlloc', 'VirtualFree', 'VirtualProtect', 'WriteFile']
-
-=== MODE 0 ===
+=== Mode 0 ===
 [GTA6 Plus V1.0.6] Startup; waiting for original vanilla 1.0.6.
 ACTIVE: selective V1.0.6 Plus port installed; original GTA6 file was not changed. Open menu with your saved key or Home.
 ROW  0 page 4 addon.blip.on
@@ -70,26 +65,26 @@ PASS unlimited items: native inventory tick retained, separate toggles, zero-onl
 PASS Preview 3 toolbar: wrapping, 18 groups, remembered subpage, native search reset/persistence, native keybinds and page IDs.
 PASS Preview 3 Activated: live enabled/modified values, associated settings, disabled/hidden/action filtering, balanced collapsed groups, empty state, native navigation.
 PASS Favorites: clickable leading stars, original row dimensions restored, actions supported, separate persistent file, reload, remove and two-column Favorites. Money mixed-section routing and ESP/cheat preservation.
-PASS Plus provenance: all 55 registered keys match; unrelated and similarly named native keys excluded; neon geometry drawn beside the favorite star only on a Plus row; row width/cursor restored.
+PASS Plus provenance: all 55 registered keys match; unrelated and similarly named native keys excluded; actual original rectangle allocator confirms leading space (including nonzero native indentation), right edge unchanged, vertical centering at different row heights, one icon per row, clipped rows ignored, and row origin/width/cursor restored.
 PASS layout: shared columns across native source pages, original row/card callbacks, full-width cards, disabled gates, narrow-window fallback, all requested destinations, Cheats rail and search.
 PASS Money tab: mixed-section money rows moved, robbery group included, unrelated player row remains under Player, two-column render.
 PASS Keep my save clean registration defaults ON, other native cheats unchanged.
 PASS Preview 3 resize: root-only bottom edge, height clamp, corner resize, non-root preservation, visible grip and footer spacing.
 PASS native tuning: emblem inset and cursor restoration on every custom combo, equal, mixed and out-of-range wheel readback, 42-level fitting, staggered height/size, kit and restore, refusal, cancellation, timeout.
 PASS Mod Shop auto-apply: actual selection detour, fitted mismatch, stock removal, worker busy, one-shot, generation invalidation, manual apply.
-PASS 89 patches, 563 fixups, 55 registered rows, 89 lookups; marker/text alpha; absent MapBlips; disabled siren.
+PASS 131 patches, 606 fixups, 55 registered rows, 89 lookups; marker/text alpha; absent MapBlips; disabled siren.
 
-=== MODE 1 ===
+=== Mode 1 ===
 [GTA6 Plus V1.0.6] Startup; waiting for original vanilla 1.0.6.
 REFUSED: original registry/render initialization has already started. Full restart required; no native bytes changed.
 PASS refusal mode 1; no patch writes.
 
-=== MODE 2 ===
+=== Mode 2 ===
 [GTA6 Plus V1.0.6] Startup; waiting for original vanilla 1.0.6.
 REFUSED: original trainer is not the exact supported vanilla 1.0.6 (or is already modified).
 PASS refusal mode 2; no patch writes.
 
-=== MODE 3 ===
+=== Mode 3 ===
 [GTA6 Plus V1.0.6] Startup; waiting for original vanilla 1.0.6.
 REFUSED: trainer already initializing or threads not quiescent; original bytes unchanged.
 PASS refusal mode 3; no patch writes.
