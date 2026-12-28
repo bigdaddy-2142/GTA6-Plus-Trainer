@@ -9,7 +9,7 @@ from rebase_scan import PE
 new=PE(sys.argv[1]);import hashlib;assert hashlib.sha256(new.b).hexdigest()=='d783c524e23d2a2e47be58b54e0463ddc371026839c6f43e09e202280d8ce5a7'
 # Exact key manifest for the Plus-only option mark: verify no vanilla key string.
 emblem_keys=re.findall(r'^ "([^"]+)\\0"$', P.Path('plus_emblem.c').read_text(), re.M)
-assert len(emblem_keys)==56 and len(set(emblem_keys))==56
+assert len(emblem_keys)==57 and len(set(emblem_keys))==57
 assert all((k.encode()+b'\x00') not in new.mem for k in emblem_keys)
 # Verify each named melee weapon spec against the native catalog record, not ammo.
 knife_rows={0x1155f80:"fillet",0x11560e0:"switchblade",0x1156140:"combat",0x1156230:"default",
@@ -121,13 +121,20 @@ symnative={
  'native_extended_text':0x2ee220,'native_inventory_tick':0x224540,'native_inventory_context':0x22cc30,'native_item_counts':0x2240d0,'native_item_grant':0x226900,
  'inventory_ready':0x19d07c8,'inventory_fault':0x19d07cc,
  'favorites_read':NX+0x20000,'favorites_write':NX+0x20008,'favorite_store':NX+0x20100,
+ 'body_read':NX+0x20010,'body_write':NX+0x20018,
+ 'native_body_sync':0x61070,'native_set_value':0x2d8a40,'native_body_ids':0x15fea00,
+ 'native_body_values':0x15fd5a0,'native_body_cache':0x15feac0,'native_body_status':0x1459210,
+ 'native_body_character':0x1457fd8,'native_body_tracked':0x14576cc,'native_body_ready':0x15fd65a,'native_body_busy':0x15fd659,
+ 'body_desired_resume':0x62267,
  'native_pack':0x1cd50,'native_fill':0x2ed230,
  'resize_hitbox_resume':0x2df948,'resize_mode_resume':0x2df97a,
  'resize_width_resume':0x2df9af,'resize_width_skip':0x2df9d3,'resize_height_resume':0x2df9e0}
 P.Path('plus_ui.ld').write_text('\n'.join(f'{k} = 0x{v:x};' for k,v in symnative.items())+f'''
 SECTIONS {{
  . = 0x{NX+0x11000:x};
- .text : {{ *(.text*) *(.rodata*) }}
+ .text : {{ *(.text*) *(.rodata) *(.rodata.cst*) }}
+ . = 0x{NX+0x4a000:x};
+ .bodytext : {{ *(.bodytext*) *(.rodata.str*) }}
  . = 0x{NX+0xa200:x};
  .data : {{ *(.data*) *(.bss*) *(COMMON) BYTE(0) }}
  /DISCARD/ : {{ *(*) }}
@@ -137,7 +144,7 @@ run('as','--64','-o','plus_ui.o','plus_ui_uw.s')
 run('as','--64','-o','text_impl.o','text_impl.s')
 run('ld','--emit-relocs','-T','plus_ui.ld','-o','plus_ui.elf','plus_ui.o','text_impl.o')
 sy={l.split()[-1]:int(l.split()[0],16) for l in out('nm','-n','plus_ui.elf').splitlines() if len(l.split())==3}
-for name,lo,hi in [('text',0x11000,0x20000),('data',0xa200,0xc000)]:
+for name,lo,hi in [('text',0x11000,0x20000),('data',0xa200,0xc000),('bodytext',0x4a000,0x50000)]:
  run('objcopy','-O','binary','-j','.'+name,'plus_ui.elf',name+'.add')
  b=P.Path(name+'.add').read_bytes();assert lo+len(b)<=hi
  empty(lo,b)
@@ -146,8 +153,42 @@ for l in out('readelf','-rW','plus_ui.elf').splitlines():
  if (m:=re.match(r'^([0-9a-f]+)\s+\S+\s+(R_X86_64_\w+)\s+([0-9a-f]+)\s+',l)):
   at=int(m[1],16);typ=m[2];target=int(m[3],16)
   assert typ in ('R_X86_64_PC32','R_X86_64_PLT32'),l
-  assert NX+0x11000<=at<NX+0x20000,l
+  assert NX+0x11000<=at<NX+0x20000 or NX+0x4a000<=at<NX+0x50000,l
   if target<NX:af.append((at-NX,-1))
+# MapBlips safe default migration: replace only the legacy registration/binding calls.
+# The native registry receives new keys so saved unrestricted settings cannot leak across.
+def redirect_addon(at,fn):
+ assert p[at]==0xe8 and (at+1,-1) in af,hex(at)
+ af.remove((at+1,-1))
+ put(at,b'\xe8'+i32(sy[fn]-(NX+at+5)))
+for r,old,native in j['refs']:
+ at=int(r,16)-0x1c8c000
+ if int(old,16)==0x21d900 and 0<=at<0x126a:redirect_addon(at,'register_safe_blip_rows')
+ if int(old,16)==0x26c5d0 and 0x126a<=at<0x151c:redirect_addon(at,'lookup_safe_blip')
+redirect_addon(0x1abf,'safe_blip_people_enabled')
+# UI now exposes All people (OFF); backend expects Only Hostile (ON).
+assert p[0x1b04:0x1b07]==bytes.fromhex('0f95c0')
+put(0x1b04,bytes.fromhex('0f94c0'))
+# Require the new backend's stability marker (in addition to original ABI and PE checks).
+assert p[0x15a2:0x15ac]==bytes.fromhex('48ba0e803d9129270000')
+assert p[0x15ac:0x15b3]==bytes.fromhex('4839900cc01a00')
+put(0x15a4,b'MBSAFE3!')
+put(0x15af,S.pack('<I',0x49d100))
+# Use the loader-owned reference to the embedded backend, never a separate installed ASI.
+assert p[0x153c:0x153e]==b'\xff\x15' and (0x153e,-1) in af
+af.remove((0x153e,-1))
+put(0x153e,i32(0x20020-0x1542))
+# Keep the exact original backend image size check (no PE merge).
+assert p[0x1581:0x1583]==bytes.fromhex('753c')
+
+# Incompatible/initializing backend is pinned, so remove external FreeLibrary call.
+assert p[0x15c4:0x15c6]==b'\xff\x15' and (0x15c6,-1) in af
+af.remove((0x15c6,-1));put(0x15c4,b'\x90'*6)
+
+# Limit range and category counts even if saved numbers exceed the displayed maximum.
+for at,oldval,newval in [(0x1b6d,3,2),(0x1b9f,40,24),(0x1bd1,30,12)]:
+ assert p[at:at+5]==b'\xb9'+S.pack('<I',oldval)
+ put(at+1,S.pack('<I',newval))
 # Add wrapper calls before existing restore/ret (unchanged prologues).
 for n,fn in [(0,'register_plus2'),(1,'bind_plus2'),(2,'check_bounce_absence')]:
  at,end=j['wrappers'][n]
@@ -210,6 +251,9 @@ for r in (0x2ddf4b,0x2e2c8f,0x2e8100,0x2e82e4,0x2e8870,0x2e8976,0x2e9483,
 r=0x117883;e=bytes(new.read(r,7));assert e==bytes.fromhex('488d15b6cc1000')
 patch.append((r,e,e[:3]+i32(sy['inventory_tick_hook']-r-7)));nf.append((r+3,1))
 redirect(0x5dfff6,0x5e5b30,'knife_picker_hook')
+redirect(0x2a82e3,0x61070,'body_sync_hook')
+r=0x6225f;e=bytes.fromhex('428b9411a0d55f01');assert new.read(r,len(e))==e
+patch.append((r,e,b'\xe9'+i32(sy['body_desired_read']-r-5)+b'\x90'*3));nf.append((r+1,1))
 # Only stock Give success callsites; error and unrelated toast paths untouched.
 redirect(0x5e4384,0x5ee610,'silent_give_toast5')
 redirect(0x5e43ab,0x5ee610,'silent_give_toast5')
@@ -295,5 +339,5 @@ P.Path('patches.h').write_text(header)
 P.Path('payload.bin').write_bytes(p)
 j.update(plus2=True,plus3=True,patches=[[hex(r),e.hex(),d.hex()] for r,e,d in patch],native_fix=nf,addon_fix=af,unwind=uw,plus2_symbols={k:hex(v-NX) for k,v in sy.items() if NX<=v<NX+0x52000})
 P.Path('migration.json').write_text(json.dumps(j,indent=2))
-P.Path('plus2_symbols.h').write_text('\n'.join('#define ADD_'+k+' '+hex(sy[k]-NX) for k in ('menu_hook','tabs_hook','text_hook','position_hook','size_hook','text_impl','toolbar_render','render_header','render_selected_page','preferred_menu_height','root_begin_hook','root_resize_scope','vertical_drag','resize_hitbox','resize_mode','resize_width','resize_height','content_height_hook','finish_layout_hook','tuning_draw','tuning_tick','nav_behavior','world_first','world_label_dynamic','world_pending_type','world_section','world_objective','category_for_group','group_visible_hook','auto_mark','auto_consume','auto_consume_cat','auto_consume_busy','auto_mask','auto_generation','world_label_text','world_grouped','world_inventory','world_poly','register_cheats_default','favorite_row','favorite_width_hook','row_rect_hook','row_label_translate','row_extended_text','inventory_tick_hook','knife_picker_hook','silent_give_toast5','silent_give_toast4','favorite_store','favorites_loaded','favorite_toggle','favorite_contains','record_destination','plus_emblem_key','plus_emblem_draw','plus_combo'))+'\n')
+P.Path('plus2_symbols.h').write_text('\n'.join('#define ADD_'+k+' '+hex(sy[k]-NX) for k in ('menu_hook','tabs_hook','text_hook','position_hook','size_hook','text_impl','toolbar_render','render_header','render_selected_page','preferred_menu_height','root_begin_hook','root_resize_scope','vertical_drag','resize_hitbox','resize_mode','resize_width','resize_height','content_height_hook','finish_layout_hook','tuning_draw','tuning_tick','nav_behavior','world_first','world_label_dynamic','world_pending_type','world_section','world_objective','category_for_group','group_visible_hook','auto_mark','auto_consume','auto_consume_cat','auto_consume_busy','auto_mask','auto_generation','world_label_text','world_grouped','world_inventory','world_poly','register_cheats_default','favorite_row','favorite_width_hook','row_rect_hook','row_label_translate','row_extended_text','inventory_tick_hook','knife_picker_hook','silent_give_toast5','silent_give_toast4','favorite_store','favorites_loaded','favorite_toggle','favorite_contains','record_destination','plus_emblem_key','plus_emblem_draw','plus_combo','body_sync_hook','body_profiles','body_profiles_ready','body_desired_read','body_selected'))+'\n')
 print('Extended:',len(patch),'patches,',len(af)+len(nf),'fixups,',len(uw),'unwind records')

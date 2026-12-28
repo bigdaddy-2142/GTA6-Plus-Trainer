@@ -1,0 +1,15 @@
+entity_exists = 0x04db80;
+entity_coords = 0x04eb60;
+blip_coords = 0x04e6f0;
+create_coord = 0x04ce00;
+blip_exists = 0x04db30;
+remove_blip = 0x04eda0;
+map_enabled = 0x41e9a4;
+allow_suppressed = 0x41ea7d;
+native_suppression = 0x151940;
+clear_blips = 0x1a9570;
+scan_entities = 0x1abcb0;
+update_active = 0x1a9a50;
+active_begin = 0x45e6e8;
+active_end = 0x45e6f0;
+SECTIONS { .  =  0x49ce00; .text : { *(.text) } /DISCARD/ : { *(*) } }

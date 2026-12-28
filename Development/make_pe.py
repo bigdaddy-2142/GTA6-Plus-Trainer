@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 import pathlib as p, re, subprocess as sp, struct as s, json
 ROOT=p.Path(__file__).resolve().parent
-import os
+import os,hashlib
 os.chdir(ROOT)
+assert hashlib.sha256(p.Path("backend/MapBlips.asi").read_bytes()).hexdigest()=="a39c58b38f7ee7ff72af77feb324efe8163dfc6e54690e095a830d108f86e94d"
 def cmd(*args):sp.run(list(args),check=True)
 def pack(fmt,*x):return s.pack('<'+fmt,*x)
 def align(n,a):return (n+a-1)&~(a-1)
@@ -38,7 +39,7 @@ asm+=['.quad 0','iat_start:']
 for a in apis:asm+=['iat_'+a+':','.quad hint_'+a]
 asm+=['.quad 0','iat_end:','library_name:','.asciz "KERNEL32.dll"']
 for a in apis:asm+=['.balign 2','hint_'+a+':','.short 0','.asciz "'+a+'"']
-asm+=['.section .rodata.payload,"a"','.balign 16','.globl payload_begin,payload_end','payload_begin:','.incbin "payload.bin"','payload_end:']
+asm+=['.section .rodata.payload,"a"','.balign 16','.globl payload_begin,payload_end','payload_begin:','.incbin "payload.bin"','payload_end:', '.balign 16', '.globl backend_begin,backend_end', 'backend_begin:', '.incbin "backend/MapBlips.asi"', 'backend_end:']
 p.Path('imports.s').write_text('\n'.join(asm)+'\n')
 p.Path('link.ld').write_text('''SECTIONS {
  . = 0x1000;

@@ -10,8 +10,10 @@
 #include "plus2_symbols.h"
 #define W __attribute__((ms_abi))
 typedef void* H;
-static unsigned char *m,*side,*extra;
-static int mode,workers,protects,unwinds,pins,freed,allocs,logged,active,refused,suspends,resumes;
+static unsigned char *m,*side,*extra,*backend;
+static unsigned char rawbackend[4717568],cachebytes[4717568];
+static unsigned cache_size,cache_pos,cache_writes,cache_loaded,cache_deleted;
+static int mode,workers,protects,unwinds,pins,freed,allocs,logged,active,refused,suspends,resumes,backend_attached,backend_thread_events;
 static int native,rows,bound,bounce,opacity,shadow,position;
 static int available[100];static float settings[100];
 static size_t maplen=0x2f00000;
@@ -19,7 +21,7 @@ static H W proc(void){return (H)1;}
 static uint32_t W pid(void){return 1;}
 static uint32_t W tid(void){return 50;}
 static int W getmodule(unsigned f,const uint16_t*n,H*out){
-    if(f==5){assert((void*)n==side);*out=side;pins++;return 1;}
+    if(f==5){assert((void*)n==side||(void*)n==backend);if((void*)n==backend)assert(active&&cache_loaded);*out=(void*)n;pins++;return 1;}
     assert(f==0);
     if(n[5]=='a'){*out=m;return 1;}return 0;
 }
@@ -28,23 +30,47 @@ static unsigned W filename(H h,uint16_t*p,unsigned cap){assert(h==side&&cap>=20)
 static H W thread(void*a,size_t b,unsigned(W*fn)(void*),void*arg,unsigned flags,unsigned*id){assert(!a&&!b&&!flags&&!id);workers++;fn(arg);return (H)2;}
 static int W closeh(H h){return 1;}
 static void W sleepfn(unsigned ms){}
-static unsigned char fav_file[16400],fav_tmp[16400];static unsigned fav_size,fav_temp_size,fav_writes;
-static H W createfile(const uint16_t*path,unsigned a,unsigned b,void*c,unsigned d,unsigned e,H f){if(a==4&&d==4)return (H)3;
- if(a==0x80000000u&&d==3)return fav_size?(H)6:(H)-1;
- assert(a==0x40000000u&&d==2);return (H)7;}
-static int W writefile(H h,const char*s,unsigned n,unsigned*w,void*ov){assert(w);if(h==(H)7){assert(n==sizeof fav_tmp);memcpy(fav_tmp,s,n);fav_temp_size=n;*w=n;return 1;}assert(h==(H)3);if(n>2){printf("%.*s\n",n,s);logged++;if(n>=7&&!strncmp(s,"ACTIVE:",7))active++;if(n>=8&&!strncmp(s,"REFUSED:",8))refused++;}*w=n;return 1;}
-static int W readfile(H h,void*p,unsigned n,unsigned*out,void*ov){assert(h==(H)6&&n>=fav_size);memcpy(p,fav_file,fav_size);*out=fav_size;return 1;}
-static int W movefile(const uint16_t*a,const uint16_t*b,unsigned flags){assert(flags==9&&fav_temp_size==sizeof fav_file);memcpy(fav_file,fav_tmp,fav_temp_size);fav_size=fav_temp_size;fav_writes++;return 1;}
+static unsigned char fav_file[16400],combined_file[16792],combined_tmp[16792];
+static unsigned combined_size,combined_temp_size,fav_writes,last_error;
+static int ends(const uint16_t *p,const char*s){size_t n=0,k=strlen(s);while(p[n])n++;if(n<k)return 0;for(size_t i=0;i<k;i++)if(p[n-k+i]!=(unsigned char)s[i])return 0;return 1;}
+static H W createfile(const uint16_t*path,unsigned a,unsigned b,void*c,unsigned d,unsigned e,H f){
+ if(a==4&&d==4)return (H)3;
+ if(ends(path,"a39c58b38f7ee7ff.dll")){
+   assert(active==1);
+   if(a==0x80000000u&&d==3){assert(b==1);if(cache_size){cache_pos=0;return (H)8;}last_error=2;return (H)-1;}
+   assert(a==0x40000000u&&d==1&&!b);
+   if(mode==7){last_error=5;return (H)-1;}
+   assert(!cache_size);return (H)9;
+ }
+ if(a==0x80000000u&&d==3){if(ends(path,"gta6plus.bin")&&combined_size)return (H)6;last_error=2;return (H)-1;}
+ assert(a==0x40000000u&&d==2&&ends(path,"gta6plus.tmp"));return (H)7;}
+static int W writefile(H h,const char*s,unsigned n,unsigned*w,void*ov){assert(w);if(h==(H)9){assert(n==sizeof cachebytes&&!memcmp(s,rawbackend,n));memcpy(cachebytes,s,n);cache_size=n;cache_writes++;*w=n;return 1;}if(h==(H)7){assert(n==sizeof combined_tmp);memcpy(combined_tmp,s,n);combined_temp_size=n;*w=n;return 1;}assert(h==(H)3);if(n>2){printf("%.*s\n",n,s);logged++;if(n>=7&&!strncmp(s,"ACTIVE:",7))active++;if(n>=8&&!strncmp(s,"REFUSED:",8))refused++;}*w=n;return 1;}
+static int W readfile(H h,void*p,unsigned n,unsigned*out,void*ov){if(h==(H)8){assert(cache_pos+n<=cache_size);memcpy(p,cachebytes+cache_pos,n);cache_pos+=n;*out=n;return 1;}assert(h==(H)6&&n>=combined_size);memcpy(p,combined_file,combined_size);*out=combined_size;return 1;}
+static int W filesize(H h,int64_t *n){if(h==(H)8){*n=cache_size;return 1;}assert(h==(H)6);*n=combined_size;return 1;}
+static int W flushfile(H h){assert(h==(H)7||h==(H)9);return 1;}
+static int W movefile(const uint16_t*a,const uint16_t*b,unsigned flags){assert(flags==9&&combined_temp_size==sizeof combined_file&&ends(a,"gta6plus.tmp")&&ends(b,"gta6plus.bin"));memcpy(combined_file,combined_tmp,combined_temp_size);combined_size=combined_temp_size;fav_writes++;return 1;}
+static int locked;static void W lock_store(void*p){assert(!locked);locked=1;}static void W unlock_store(void*p){assert(locked);locked=0;}
+static H W getmodulew(const uint16_t*n){assert(ends(n,"MapBlips.asi"));return mode==6?(H)10:0;}
+static unsigned W temppath(unsigned cap,uint16_t*p){assert(active==1&&cap>=32);const char*t="C:\\User\\Temp\\";for(size_t i=0;i<=strlen(t);i++)p[i]=t[i];return strlen(t);}
+static H W loadlib(const uint16_t*p){assert(active==1&&cache_pos==cache_size&&cache_size==sizeof rawbackend&&ends(p,"a39c58b38f7ee7ff.dll"));assert(!memcmp(cachebytes,rawbackend,sizeof rawbackend));cache_loaded++;if(mode==4){last_error=126;return 0;}return backend;}
+static int W deletefile(const uint16_t*p){assert(ends(p,"a39c58b38f7ee7ff.dll"));cache_deleted++;return 1;}
+static void* W procaddr(H h,const char*n);
+static int W mocked_backend_entry(H h,unsigned reason,void*reserved){
+ assert(h==side);
+ if(reason==1){assert(!backend_attached&&!workers);backend_attached=1;}else backend_thread_events++;
+ return 1;
+}
 static H W va(void *a,size_t size,unsigned flags,unsigned p){assert(size==EXT_SIZE&&flags==0x3000&&p==4);allocs++;if(allocs<=3)return 0;extra=a;assert(extra>m+IMAGE_SIZE&&extra+size<m+maplen);return a;}
 static int W vf(void*a,size_t n,unsigned flags){assert(a==extra&&!n&&flags==0x8000);return 1;}
 static int W vp(void*a,size_t size,unsigned protect,unsigned*old){protects++;assert(a>= (void*)m && a<(void*)(m+maplen));*old=0x20;return 1;}
 static int W flush(H h,const void*a,size_t n){return 1;}
 static unsigned char W addtable(void*a,unsigned n,uint64_t b){assert(a==extra+UNWIND_OFFSET&&n==UNWIND_COUNT&&b==(uintptr_t)extra);unwinds++;uint32_t*v=a;for(unsigned i=0;i<n;i++){assert(v[i*3]<v[i*3+1]&&v[i*3+2]<EXT_SIZE);if(i)assert(v[i*3]>v[i*3-3]);}return 1;}
 static unsigned char W deltable(void*a){unwinds--;return 1;}
+static void* W procaddr(H h,const char*n){assert(h==(H)10&&!strcmp(n,"RtlDeleteFunctionTable"));return deltable;}
 static H W snapshot(unsigned f,unsigned id){assert(f==4&&!id);return (H)4;}
 static int W first(H h,uint32_t*e){assert(e[0]==28);e[2]=51;e[3]=1;return 1;}
-static int W next(H h,uint32_t*e){return 0;}
-static unsigned W err(void){return 18;}
+static int W next(H h,uint32_t*e){last_error=18;return 0;}
+static unsigned W err(void){return last_error;}
 static H W opent(unsigned access,int inh,unsigned id){assert(id==51);return (H)5;}
 static unsigned W suspend(H h){assert(h==(H)5);suspends++;return 0;}
 static unsigned W resume(H h){assert(h==(H)5);resumes++;return 1;}
@@ -57,8 +83,8 @@ static void *resolve(const char*name){
     API(GetCurrentProcessId,pid);API(GetCurrentThreadId,tid);API(GetLastError,err);API(GetModuleFileNameW,filename);
     API(GetModuleHandleExW,getmodule);API(GetThreadContext,ctx);API(OpenThread,opent);API(ResumeThread,resume);
     API(RtlAddFunctionTable,addtable);API(RtlDeleteFunctionTable,deltable);API(Sleep,sleepfn);API(SuspendThread,suspend);
-    API(Thread32First,first);API(Thread32Next,next);API(VirtualAlloc,va);API(VirtualFree,vf);API(VirtualProtect,vp);API(WriteFile,writefile);API(ReadFile,readfile);API(MoveFileExW,movefile);
-    fprintf(stderr,"unexpected import %s\n",name);abort();
+    API(Thread32First,first);API(Thread32Next,next);API(VirtualAlloc,va);API(VirtualFree,vf);API(VirtualProtect,vp);API(WriteFile,writefile);API(ReadFile,readfile);API(MoveFileExW,movefile);API(GetFileSizeEx,filesize);API(FlushFileBuffers,flushfile);API(AcquireSRWLockExclusive,lock_store);API(ReleaseSRWLockExclusive,unlock_store);API(GetModuleHandleW,getmodulew);API(GetTempPathW,temppath);API(LoadLibraryW,loadlib);API(DeleteFileW,deletefile);
+    assert(!"unexpected primary ASI import");return 0;
 }
 static void map_pe(unsigned char*buf,const char*name,size_t len){
  FILE*f=fopen(name,"rb");assert(f);unsigned char*raw=malloc(45000000);size_t size=fread(raw,1,45000000,f);fclose(f);
@@ -69,19 +95,19 @@ static void map_pe(unsigned char*buf,const char*name,size_t len){
 static void stub(unsigned r,void*f){unsigned char c[]={0x48,0xb8,0,0,0,0,0,0,0,0,0xff,0xe0};memcpy(c+2,&f,8);memcpy(m+r,c,sizeof c);}
 static void W vanilla(void){native++;}
 static void W logger(const char*s){assert(s);}
-static char keys[100][256],rowgroups[100][256];static int pages[100];static float value=25;
+static char keys[100][256],rowgroups[100][256],rowlabels[100][256],rowhints[100][256];static int pages[100];static float value=25;
 static void W row(void*p,int count){
  assert(count>=1&&count<=48);for(int j=0;j<count;j++,p+=80){const char*k=*(const char**)p;
  assert(k&&*k&&*(const char**)(p+16)&&*(const char**)(p+24)&&rows<100);
- snprintf(keys[rows],256,"%s",k);snprintf(rowgroups[rows],256,"%s",*(const char**)(p+16));pages[rows]=rd32(p+8);settings[rows]=*(float*)(p+36);printf("ROW %2d page %d %s\n",rows,pages[rows],k);rows++;}
+ snprintf(rowlabels[rows],256,"%s",*(const char**)(p+24));if(*(const char**)(p+56))snprintf(rowhints[rows],256,"%s",*(const char**)(p+56));snprintf(keys[rows],256,"%s",k);snprintf(rowgroups[rows],256,"%s",*(const char**)(p+16));pages[rows]=rd32(p+8);settings[rows]=*(float*)(p+36);printf("ROW %2d page %d %s\n",rows,pages[rows],k);rows++;}
 }
 static int W lookup(const char*s){assert(s&&*s);bound++;for(int i=0;i<rows;i++)if(!strcmp(s,keys[i]))return i;return -1;}
 static void W avail(int i,int on,void*p){assert(i>=0&&i<rows);available[i]=on;}
-static float W getfloat(int i){assert(i>=0&&i<rows);return i<48?value:settings[i];}
-static int enabled; static int W getbool(int i){assert(i>=0&&i<rows);return i<48?(enabled && i<37):settings[i]!=0;}
+static float W getfloat(int i){assert(i>=0&&i<rows);return !strncmp(keys[i],"addon.blip.safe.",16)?settings[i]:i<48?value:settings[i];}
+static int enabled; static int W getbool(int i){assert(i>=0&&i<rows);return !strncmp(keys[i],"addon.blip.safe.",16)?settings[i]!=0:i<48?(enabled && i<37):settings[i]!=0;}
 static unsigned W pack(void*p){return 0xc8112233;}
 static int W absent(unsigned f,const uint16_t*n,H*out){*out=0;return 0;}
-static unsigned char *backend;static int refs;
+static int refs;
 static unsigned now;
 static unsigned W clockfn(void){return now;}
 static unsigned W gamestate(void){return 1;}
@@ -278,25 +304,42 @@ static void icon_geometry(float inset,float height){
 #include "test_world106.h"
 #include "test_extra106.h"
 #include "test_favorites106.h"
+#include "test_body106.h"
 int main(int argc,char**argv){
- assert(argc>=4);mode=atoi(argv[3]);
- m=mmap(0,maplen,7,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);side=mmap(0,0x100000,7,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);assert(m!=MAP_FAILED&&side!=MAP_FAILED);
- map_pe(m,argv[1],maplen);map_pe(side,argv[2],0x100000);
+ assert(argc>=5);mode=atoi(argv[3]);
+ FILE*bf=fopen(argv[4],"rb");assert(bf);assert(fread(rawbackend,1,sizeof rawbackend,bf)==sizeof rawbackend&&fgetc(bf)==EOF);fclose(bf);
+ backend=mmap(0,0x600000,7,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);assert(backend!=MAP_FAILED);map_pe(backend,argv[4],0x600000);
+ if(mode==5||mode==8){memcpy(cachebytes,rawbackend,sizeof cachebytes);cache_size=sizeof cachebytes;if(mode==5)cachebytes[1234]^=1;}
+ m=mmap(0,maplen,7,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);side=mmap(0,0x600000,7,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);assert(m!=MAP_FAILED&&side!=MAP_FAILED);
+ map_pe(m,argv[1],maplen);map_pe(side,argv[2],0x600000);
  assert(exact_header(m)&&hash_text(m)==TEXT_FNV&&ready_to_patch(m)&&expected_patches(m));
  if(mode==1)m[0x1997ad5]=1;
  if(mode==2)m[0x1000]^=1;
  unsigned pe=rd32(side+60),opt=pe+24,dir=rd32(side+opt+112+8);
- unsigned char *imp=side+dir;unsigned ilt=rd32(imp),iat=rd32(imp+16);
- for(unsigned j=0;rd32(side+ilt+j*8);j++){const char*n=(char*)side+rd32(side+ilt+j*8)+2;void*f=resolve(n);memcpy(side+iat+j*8,&f,8);}
+ unsigned char *imp=side+dir;
+ for(;rd32(imp);imp+=20){unsigned ilt=rd32(imp),iat=rd32(imp+16);
+  for(unsigned j=0;rd32(side+ilt+j*8);j++){const char*n=(char*)side+rd32(side+ilt+j*8)+2;void*f=resolve(n);if(f)memcpy(side+iat+j*8,&f,8);}
+ }
+ // The actual primary Plus DllMain is called without any backend CRT.
  int(W*entry)(H,unsigned,H)=(void*)(side+rd32(side+opt+16));
- assert(entry(side,1,0)==1&&workers==1&&pins==1);
- if(mode){
+ assert(entry(side,1,0)==1&&workers==1);
+ assert(entry(side,2,0)==1&&workers==1);assert(entry(side,3,0)==1&&workers==1);
+ if(mode>=4&&mode<=7){
+   assert(active==1&&!refused&&pins==1&&unwinds==1&&cache_loaded==(mode==4));
+   assert(cache_writes==(mode==4));
+   H out=(H)123;int (W*cb)(unsigned,const uint16_t*,H*)=*(void**)(extra+0x20020);assert(!cb(0,0,&out)&&!out);
+   printf("PASS fallback mode %d: Plus hook remains active; failed or duplicate backend never exposed.\n",mode);return 0;
+ }
+ if(mode&&mode<=3){
+   assert(pins==1&&!cache_loaded&&!cache_writes);
    assert(refused==1&&!active&&freed==1&&!unwinds);
    if(mode==1||mode==3)assert(expected_patches(m)&&hash_text(m)==TEXT_FNV);
    if(mode==3)assert(suspends==resumes&&suspends==40);
    printf("PASS refusal mode %d; no patch writes.\n",mode);return 0;
  }
  assert(active==1&&!refused&&!freed&&unwinds==1&&allocs==4&&suspends==resumes&&suspends==1);
+ assert(pins==2&&cache_loaded==1&&cache_writes==(mode!=8)&&cache_pos==sizeof rawbackend);
+ puts("PASS primary Plus attaches first; native backend cache byte-for-byte verified and loaded afterward.");
  assert(rd32(m+0x2a39e0)==0x24);
  int64_t delta=(uintptr_t)extra-(uintptr_t)m-EXT_START;assert(delta>=0x30000);
  assert(prepare_native(delta));
@@ -305,15 +348,22 @@ int main(int argc,char**argv){
  stub(0x3ef270,vanilla);stub(0x2d7ea0,vanilla);stub(0x263760,row);stub(0x2aa5c0,logger);stub(0x2cc290,lookup);stub(0x2d86d0,avail);
  stub(0x2da1c0,getfloat);stub(0x2d09d0,getbool);stub(0x1cd50,pack);stub(0x4f92c0,vanilla);stub(0x4ffb00,vanilla);
  ((void(W*)(void))(extra+0x50000))();
- assert(rows==56&&native==1);
+ assert(rows==57&&native==1);
+ const char*safe_keys[]={"on","enemies","vehicles","people","dead","wreck","range","maxped","maxveh"};
+ const float defaults[]={1,1,0,0,0,0,1,12,8};
+ int safeids[9];for(int i=0;i<9;i++){char k[100];snprintf(k,sizeof k,"addon.blip.safe.%s",safe_keys[i]);safeids[i]=lookup(k);assert(safeids[i]>=0&&settings[safeids[i]]==defaults[i]);}
+ assert(!strcmp(rowlabels[safeids[1]],"Enemies"));
+ for(int i=2;i<=5;i++)assert(strstr(rowlabels[safeids[i]],"stability risk")&&strstr(rowhints[safeids[i]],"WARNING"));
+ assert(lookup("addon.blip.vehicles")==-1&&lookup("addon.blip.hostile")==-1);
+ puts("PASS safe MapBlips registration: enemy-only defaults, migrated keys, explicit warning labels/hints.");
  for(int i=0;i<rows;i++){assert(!strstr(keys[i],"indoor"));for(int j=i+1;j<rows;j++)assert(strcmp(keys[i],keys[j]));}
  ((void(W*)(void))(extra+0x50040))();
- assert(native==2&&bound>=56);
+ assert(native==2&&bound>=57);
  opacity=lookup("ui.menu.opacity");shadow=lookup("theme.textshadow");position=lookup("theme.screenposition");bounce=lookup("veh.bounce");
  assert(pages[opacity]==17&&pages[shadow]==17&&pages[position]==17&&pages[bounce]==8);
  assert(available[opacity]==1&&available[shadow]==1&&available[position]==1&&available[bounce]==3);
  float(W*factor)(const char*)=(void*)(extra+0x48485);
- assert(factor(keys[0])==0.25f);value=100;assert(factor(keys[0])==1);value=-10;assert(factor(keys[0])==0);assert(factor("unknown")==1);
+ assert(factor("addon.blip.size")==0.25f);value=100;assert(factor("addon.blip.size")==1);value=-10;assert(factor("addon.blip.size")==0);assert(factor("unknown")==1);
  *(float*)(extra+0x51a00)=0.25;*(float*)(extra+0x51a04)=0.5;
  assert(((unsigned(W*)(void*))(extra+0x48524))(0)==0x32112233);
  assert(((unsigned(W*)(void*))(extra+0x48551))(0)==0x64112233);
@@ -357,16 +407,24 @@ int main(int argc,char**argv){
  ((void(W*)(void))(extra+0x50080))();
  ((void(W*)(void))(extra+0x500c0))();
  assert(native==4);
- if(argc>=5){
- backend=mmap(0,0x49e000,7,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);assert(backend!=MAP_FAILED);map_pe(backend,argv[4],0x49e000);
+ {
+ assert(!memcmp(backend+0x49d100,"MBSAFE3!",8));
  // Bridge startup publishes the magic only after its backend initialization completes.
- wr32(backend+0x484000,0x4d424c50);void*f=present;memcpy(m+0x6ba378,&f,8);f=backendfree;memcpy(m+0x6ba3f0,&f,8);
+ wr32(backend+0x484000,0x4d424c50);void*f=absent;memcpy(m+0x6ba378,&f,8);f=backendfree;memcpy(m+0x6ba3f0,&f,8);
  
  wr32(backend+0x484004,0x36434256);putptr(m+0x6ba2f0,clockfn);
  stub(0x20b070,readyfn);stub(0x19c9b0,playerfn);stub(0x4211c0,gamestate);
  wr32(m+0x229f15c,2);m[0x229f06a]=1;
  settings[bounce]=1;int bi=lookup("veh.bounce.intensity");settings[bi]=999;
  enabled=1;value=2;((void(W*)(void))(extra+0x50080))();assert(!refs&&backend[0x41e9a4]==1&&backend[0x41e9a5]==1);
+ assert(!backend[0x41e9a6]&&backend[0x41e9a7]&&!backend[0x41e9a8]&&!backend[0x41e9a9]);
+ assert(rd32(backend+0x41e9ac)==1&&rd32(backend+0x41e9b0)==12&&rd32(backend+0x41e9b4)==8);
+ settings[safeids[1]]=0;((void(W*)(void))(extra+0x50080))();assert(!backend[0x41e9a5]&&backend[0x41e9a7]);
+ settings[safeids[3]]=1;settings[safeids[2]]=1;settings[safeids[6]]=999;settings[safeids[7]]=999;settings[safeids[8]]=999;
+ ((void(W*)(void))(extra+0x50080))();assert(backend[0x41e9a5]&&backend[0x41e9a6]&&!backend[0x41e9a7]);
+ assert(rd32(backend+0x41e9ac)==2&&rd32(backend+0x41e9b0)==24&&rd32(backend+0x41e9b4)==12);
+ for(int i=0;i<9;i++)settings[safeids[i]]=defaults[i];
+ puts("PASS actual bridge: independent enemies/all-people/all-vehicles toggles, hostile inversion and hard cap.");
  
  assert(available[bounce]==1&&*(uint64_t*)(backend+0x484008)==0);
  for(now=500;now<=5000;now+=500)((void(W*)(void))(extra+0x50080))();
@@ -375,10 +433,10 @@ int main(int argc,char**argv){
  settings[bounce]=1;wr32(m+0x229f2ac,1);((void(W*)(void))(extra+0x50080))();assert(*(uint64_t*)(backend+0x484008)==0);
  wr32(m+0x229f2ac,0);settings[bounce]=0;
  puts("PASS Vehicle Bounce: compatible backend availability, 5-second readiness, clamp, disable, and game loading gate.");
- enabled=0;((void(W*)(void))(extra+0x50080))();assert(!refs&&backend[0x41e9a4]==0);
- wr32(backend+0x484000,0);((void(W*)(void))(extra+0x50080))();assert(!refs&&available[bounce]==3);
- puts("PASS matching MapBlips backend, actual bridge writes, enable/disable, reference balance, and invalid magic refusal.");
+ enabled=0;settings[safeids[0]]=0;((void(W*)(void))(extra+0x50080))();assert(!refs&&backend[0x41e9a4]==0);
+ backend[0x49d100]=0;((void(W*)(void))(extra+0x50080))();assert(!refs&&available[bounce]==3);
+ puts("PASS bundled MapBlips backend, actual bridge writes, enable/disable, no external lookup or reference churn, and invalid marker refusal.");
  }
- worldtest();refilltest();navtest();favoritestest();emblemtest();virtualtest();moneytest();cheattest();resizetest();tuning_test();autotest();
- printf("PASS %u patches, %u fixups, %d registered rows, %d lookups; marker/text alpha; absent MapBlips; disabled siren.\n",(unsigned)COUNT(patches),(unsigned)(COUNT(addon_fix)+COUNT(native_fix)),rows,bound);
+ worldtest();refilltest();navtest();favoritestest();emblemtest();virtualtest();moneytest();cheattest();resizetest();tuning_test();autotest();bodytest();
+ printf("PASS %u patches, %u fixups, %d registered rows, %d lookups; marker/text alpha; bundled backend; disabled siren.\n",(unsigned)COUNT(patches),(unsigned)(COUNT(addon_fix)+COUNT(native_fix)),rows,bound);
 }

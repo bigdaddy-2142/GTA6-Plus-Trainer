@@ -113,3 +113,26 @@ auto_consume_entry:
  movl %ebx,auto_consume_cat(%rip)
  movb %bpl,auto_consume_busy(%rip)
  jmp auto_consume
+
+.section .bodytext,"ax",@progbits
+.globl body_desired_read
+body_desired_read:
+    xorl %edx,%edx
+    cmpl $0,body_profiles_ready(%rip)
+    je .Lbody_done
+    cmpl $1,native_body_status(%rip)
+    jne .Lbody_done
+    cmpl $0,native_body_character(%rip)
+    jl .Lbody_done
+    cmpl $0,native_body_tracked(%rip)
+    jne .Lbody_lucia
+    leaq body_profiles+8(%rip),%rdx
+    movl (%rdx,%rcx),%edx
+    jmp .Lbody_done
+.Lbody_lucia:
+    cmpl $1,native_body_tracked(%rip)
+    jne .Lbody_done
+    leaq body_profiles+184(%rip),%rdx
+    movl (%rdx,%rcx),%edx
+.Lbody_done:
+    jmp body_desired_resume

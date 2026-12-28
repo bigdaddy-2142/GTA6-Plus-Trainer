@@ -1,0 +1,6 @@
+#define safe_update 0x000000000049ce00
+#define safe_create 0x000000000049ce5b
+#define safe_scan 0x000000000049cec4
+#define safe_remove 0x000000000049cf1e
+#define scan_interval 0x000000000049cf50
+#define safe_candidate_coords 0x000000000049cf58

@@ -397,8 +397,11 @@ static void draw_section(const Registry*r,int p,NativeGroup*g,int active,int des
    if(showcards)draw_cards(r,g,0);
    unsigned n=vector_count(g->rows.begin,g->rows.end,4,r->count);
    const int *ids=g->rows.begin;
+   /* Put the profile selector before the existing body sliders. */
+   int body_first=!active&&p==6&&same(name,"Body shape")&&body_selector>=0&&(unsigned)body_selector<r->count;
+   if(body_first)favorite_row(body_selector);
    for(unsigned i=0;i<n&&registry_unchanged(r);i++)
-      if((unsigned)ids[i]<r->count&&
+      if((!body_first||ids[i]!=body_selector)&&(unsigned)ids[i]<r->count&&
          (active==2?favorite_option(r,ids[i]):active==1?active_option(r,ids[i]):
           record_destination(p,name,*(const char**)(r->start+ids[i]*0x120))==destination))favorite_row(ids[i]);
    if(showcards&&registry_unchanged(r))draw_cards(r,g,1);

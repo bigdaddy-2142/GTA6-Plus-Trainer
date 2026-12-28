@@ -28,7 +28,16 @@ extern BOOL W VirtualFree(void*,size_t,DWORD);
 extern BOOL W VirtualProtect(void*,size_t,DWORD,DWORD*);
 extern BOOL W FlushInstructionCache(HANDLE,const void*,size_t);
 extern unsigned char W RtlAddFunctionTable(void*,DWORD,uint64_t);
+extern HANDLE W GetModuleHandleW(const WCHAR*);
+extern void *W GetProcAddress(HANDLE,const char*);
+extern BOOL W GetFileSizeEx(HANDLE,int64_t*);
+extern BOOL W FlushFileBuffers(HANDLE);
+extern void W AcquireSRWLockExclusive(void*);
+extern void W ReleaseSRWLockExclusive(void*);
 extern unsigned char W RtlDeleteFunctionTable(void*);
+extern DWORD W GetTempPathW(DWORD,WCHAR*);
+extern HANDLE W LoadLibraryW(const WCHAR*);
+extern BOOL W DeleteFileW(const WCHAR*);
 extern HANDLE W CreateToolhelp32Snapshot(DWORD,DWORD);
 extern BOOL W Thread32First(HANDLE,void*);
 extern BOOL W Thread32Next(HANDLE,void*);
@@ -38,44 +47,41 @@ extern DWORD W ResumeThread(HANDLE);
 extern BOOL W GetThreadContext(HANDLE,void*);
 extern DWORD W GetLastError(void);
 extern BOOL W DisableThreadLibraryCalls(HANDLE);
-extern const unsigned char payload_begin[],payload_end[];
+extern const unsigned char payload_begin[],payload_end[],backend_begin[],backend_end[];
 static HANDLE self;
-static WCHAR logpath[1024],favpath[1024],favtemp[1024];
+static WCHAR logpath[1024];
 static HANDLE handles[COUNT_MAX];
 static DWORD tids[COUNT_MAX];
 static DWORD suspended=0, thread_count=0;
 static const WCHAR asiname[]={ 'G','T','A','6','.','a','s','i',0 };
 static const WCHAR dllname[]={ 'G','T','A','6','.','d','l','l',0 };
 static const WCHAR logfile[]={ 'G','T','A','6',' ','P','l','u','s','.','l','o','g',0 };
-static const WCHAR favfile[]={'G','T','A','6',' ','P','l','u','s',' ','F','a','v','o','r','i','t','e','s','.','b','i','n',0};
-static const WCHAR tempfav[]={'G','T','A','6',' ','P','l','u','s',' ','F','a','v','o','r','i','t','e','s','.','t','m','p',0};
-static int W fav_read(void*dst,DWORD count){
- if(!favpath[0])return -1;
- HANDLE h=CreateFileW(favpath,0x80000000u,1,0,3,0x80,0);
- if(h==BAD_HANDLE)return -1;
- DWORD n=0;BOOL ok=ReadFile(h,dst,count,&n,0);CloseHandle(h);
- return ok?(int)n:-1;
-}
-static int W fav_write(const void*src,DWORD count){
- if(!favpath[0]||!favtemp[0])return 0;
- HANDLE h=CreateFileW(favtemp,0x40000000u,0,0,2,0x80,0);
- if(h==BAD_HANDLE)return 0;
- DWORD n=0;BOOL ok=WriteFile(h,src,count,&n,0);CloseHandle(h);
- return ok&&n==count&&MoveFileExW(favtemp,favpath,9);
-}
+static void logline(const char*);
+#include "settings_store.h"
+static const WCHAR legacy_backend_name[]={'M','a','p','B','l','i','p','s','.','a','s','i',0};
 static void start_log(void){
     DWORD n=GetModuleFileNameW(self,logpath,1000);
-    if(!n||n>=1000){logpath[0]=0;n=0;}
+    if(!n||n>=1000){logpath[0]=0;return;}
     while(n&&logpath[n-1]!='\\'&&logpath[n-1]!='/')n--;
-    for(unsigned i=0;i<n;i++)favpath[i]=favtemp[i]=logpath[i];
-    for(unsigned i=0;i<COUNT(favfile);i++)favpath[n+i]=favfile[i];
-    for(unsigned i=0;i<COUNT(tempfav);i++)favtemp[n+i]=tempfav[i];
-    for(unsigned i=0;i<COUNT(logfile);i++)logpath[n+i]=logfile[i];
+    if(!n){logpath[0]=0;return;}
+    store_paths(logpath,n);
+    set_path(logpath,logpath,n,logfile);
+}
+/* Backend deliberately loads AFTER the original Plus hook succeeds.
+   The exact guarded DLL is embedded in the ASI and normally loaded from
+   a verified version-specific cache in the per-user TEMP directory.
+   Atomic publication of the handle; never release while hooks are active. */
+static uintptr_t backend_handle;
+static BOOL W embedded_backend(DWORD flags,const WCHAR*name,HANDLE*out){
+    (void)flags;(void)name;
+    *out=(HANDLE)__atomic_load_n(&backend_handle,__ATOMIC_ACQUIRE);
+    return *out!=0;
 }
 static void logline(const char *msg){
     HANDLE f=CreateFileW(logpath,4,3,0,4,0x80,0);if(f==BAD_HANDLE)return;
     DWORD n=0,w=0;while(msg[n])n++;WriteFile(f,msg,n,&w,0);WriteFile(f,"\r\n",2,&w,0);CloseHandle(f);
 }
+#include "backend_cache.h"
 typedef struct {DWORD size,usage,tid,pid;int base,delta;DWORD flags;} thread_entry;
 static void thaw(void){
     while(suspended){--suspended;ResumeThread(handles[suspended]);}
@@ -133,10 +139,10 @@ static int set_addon_perms(unsigned char *a){
 }
 static DWORD W start(void *arg){
     (void)arg;
+    start_log();logline("[GTA6 Plus V1.0.6 Consolidated Hook Fix] Startup; waiting for original vanilla 1.0.6.");
     // Pin the companion for the process lifetime: it has no safe live-unload path.
     HANDLE pin=0;
-    if(!GetModuleHandleExW(5,(const WCHAR*)self,&pin))return 0;
-    start_log();logline("[GTA6 Plus V1.0.6 Silent Refills] Startup; waiting for original vanilla 1.0.6.");
+    if(!GetModuleHandleExW(5,(const WCHAR*)self,&pin)){logline("REFUSED: could not pin Plus module.");return 0;}
     HANDLE original=0,other=0;
     for(unsigned n=0;n<600;n++){
        BOOL a=GetModuleHandleExW(0,asiname,&original);
@@ -160,6 +166,9 @@ static DWORD W start(void *arg){
     }
     *(uintptr_t*)(a+0x20000)=(uintptr_t)fav_read;
     *(uintptr_t*)(a+0x20008)=(uintptr_t)fav_write;
+    *(uintptr_t*)(a+0x20010)=(uintptr_t)shape_read;
+    *(uintptr_t*)(a+0x20018)=(uintptr_t)shape_write;
+    *(uintptr_t*)(a+0x20020)=(uintptr_t)embedded_backend;
     if(!set_addon_perms(a)){
        logline("REFUSED: payload preparation/protection failed.");goto free_addon;
     }
@@ -177,7 +186,11 @@ static DWORD W start(void *arg){
        BOOL p2=VirtualProtect(m+0x1000,(TEXT_END-0x1000),oldtext,&tmp);
        BOOL p3=FlushInstructionCache(GetCurrentProcess(),m+0x1000,(TEXT_END-0x1000));
        thaw();
-       if(p2&&p3)logline("ACTIVE: selective V1.0.6 Plus port installed; original GTA6 file was not changed. Open menu with your saved key or Home.");
+       if(p2&&p3){
+          logline("ACTIVE: selective V1.0.6 Plus port installed; original GTA6 file was not changed. Open menu with your saved key or Home.");
+          AcquireSRWLockExclusive(&store_lock);ensure_store();ReleaseSRWLockExclusive(&store_lock);
+          start_backend();
+       }
        else logline("WARNING: patch installed but protection/cache restoration reported failure; exit and send this log.");
        // Original reference and addon allocation intentionally retained; full process restart to remove.
        return 0;
@@ -192,6 +205,6 @@ release:
 }
 BOOL W DllMain(HANDLE h,DWORD why,void *reserved){
     (void)reserved;
-    if(why==1){self=h;DisableThreadLibraryCalls(h);HANDLE t=CreateThread(0,0,start,0,0,0);if(t)CloseHandle(t);}
+    if(why==1){self=h;DisableThreadLibraryCalls(h);HANDLE t=CreateThread(0,0,start,0,0,0);if(t)CloseHandle(t);else{start_log();logline("REFUSED: failed to create Plus startup worker.");}}
     return 1;
 }

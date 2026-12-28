@@ -67,6 +67,8 @@ void register_cheats_default(Row *r,int count){
 }
 
 #include "item_refill.c"
+#include "body_shape.c"
+#include "mapblips_safe.c"
 void register_plus2(void) {
  register_world_sections();
  add_row("ui.menu.opacity",17,"Theme","Menu Opacity (%)",2,100,25,100,"%.0f%%","Overall transparency of the trainer menu. Navigation tabs retain their native opacity.");
@@ -82,6 +84,7 @@ void register_plus2(void) {
  r.choices=positions;r.choice_count=9;r.flags=0x20;
  register_rows(&r,1);
  register_refills();
+ register_body();
 }
 static void availability(int status) {
  if(bounce_status==status)return;
@@ -92,6 +95,7 @@ static void availability(int status) {
 }
 void bind_plus2(void) {
  bind_refills();
+ bind_body();
  bind_world_sections();
  opacity_id=lookup("ui.menu.opacity");shadow_id=lookup("theme.textshadow");
  bounce_id=lookup("veh.bounce");intensity_id=lookup("veh.bounce.intensity");
@@ -110,11 +114,10 @@ static unsigned percent(int id,unsigned def,unsigned lo,unsigned hi) {
  return (unsigned)(v+0.5f);
 }
 void bounce_tick(u8 *backend) {
- /* Called only after the existing bridge has verified the backend's identity.
-    The reference acquired by the bridge is always released here. */
+ /* The compatible backend is held by the primary Plus loader. */
  if(!backend)return;
  if(*(volatile u32*)(backend+0x484004)!=0x36434256) {
-   availability(3);game_seen=0;free_library(backend);return;
+   availability(3);game_seen=0;return;
  }
  availability(1);
  u64 word=0;
@@ -130,7 +133,6 @@ void bounce_tick(u8 *backend) {
    }
  }
  *(volatile u64*)(backend+0x484008)=word;
- free_library(backend);
 }
 void check_bounce_absence(void) {
  if(bridge_status!=1){availability(3);game_seen=0;}
