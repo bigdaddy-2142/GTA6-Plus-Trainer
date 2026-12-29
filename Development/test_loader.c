@@ -6,6 +6,8 @@
 #include <assert.h>
 #include <stdbool.h>
 #include <sys/mman.h>
+#include <pthread.h>
+#include <sched.h>
 #include "engine.h"
 #include "plus2_symbols.h"
 #define W __attribute__((ms_abi))
@@ -14,9 +16,19 @@ static unsigned char *m,*side,*extra,*backend;
 static unsigned char rawbackend[4717568],cachebytes[4717568];
 static unsigned cache_size,cache_pos,cache_writes,cache_loaded,cache_deleted;
 static int mode,workers,protects,unwinds,pins,freed,allocs,logged,active,refused,suspends,resumes,backend_attached,backend_thread_events;
+static unsigned snapshots,enum_index,open_calls,sleep_calls;
+static pthread_t preparation_thread;
+static unsigned (W *prep_fn)(void*);
+static void *prep_arg;
+static unsigned original_loads,original_started,registered,unregistered,notify_calls,joined;
+typedef struct {uint16_t length,maximum;uint32_t pad;const uint16_t*buffer;} test_unicode;
+typedef struct {uint32_t flags,pad;const test_unicode*full,*name;void*base;uint32_t size;} test_notice;
+static void (W *notify_fn)(unsigned,const test_notice*,void*);
+static void *notify_ctx;
+static void *prep_start(void*unused){(void)unused;prep_fn(prep_arg);return 0;}
 static int native,rows,bound,bounce,opacity,shadow,position;
 static int available[100];static float settings[100];
-static size_t maplen=0x2f00000;
+static size_t maplen=0x5000000;
 static H W proc(void){return (H)1;}
 static uint32_t W pid(void){return 1;}
 static uint32_t W tid(void){return 50;}
@@ -27,9 +39,15 @@ static int W getmodule(unsigned f,const uint16_t*n,H*out){
 }
 static int W freelib(H h){assert(h==m);freed++;return 1;}
 static unsigned W filename(H h,uint16_t*p,unsigned cap){assert(h==side&&cap>=20);const char*t="C:\\mods\\Plus.asi";for(int i=0;i<=strlen(t);i++)p[i]=t[i];return strlen(t);}
-static H W thread(void*a,size_t b,unsigned(W*fn)(void*),void*arg,unsigned flags,unsigned*id){assert(!a&&!b&&!flags&&!id);workers++;fn(arg);return (H)2;}
+static H W thread(void*a,size_t b,unsigned(W*fn)(void*),void*arg,unsigned flags,unsigned*id){
+ assert(!a&&!b&&!flags&&!id);workers++;
+ if(workers==1){fn(arg);return (H)2;}
+ assert(workers==2);if(mode==17)return 0;
+ prep_fn=fn;prep_arg=arg;assert(!pthread_create(&preparation_thread,0,prep_start,0));return (H)11;
+}
 static int W closeh(H h){return 1;}
-static void W sleepfn(unsigned ms){}
+static void W sleepfn(unsigned ms){usleep(ms*1000u);}
+static unsigned W wait_thread(H h,unsigned ms){assert(h==(H)11&&(ms==0xffffffffu||ms==5000)&&!joined++);assert(!pthread_join(preparation_thread,0));return 0;}
 static unsigned char fav_file[16400],combined_file[16792],combined_tmp[16792];
 static unsigned combined_size,combined_temp_size,fav_writes,last_error;
 static int ends(const uint16_t *p,const char*s){size_t n=0,k=strlen(s);while(p[n])n++;if(n<k)return 0;for(size_t i=0;i<k;i++)if(p[n-k+i]!=(unsigned char)s[i])return 0;return 1;}
@@ -50,9 +68,53 @@ static int W filesize(H h,int64_t *n){if(h==(H)8){*n=cache_size;return 1;}assert
 static int W flushfile(H h){assert(h==(H)7||h==(H)9);return 1;}
 static int W movefile(const uint16_t*a,const uint16_t*b,unsigned flags){assert(flags==9&&combined_temp_size==sizeof combined_file&&ends(a,"gta6plus.tmp")&&ends(b,"gta6plus.bin"));memcpy(combined_file,combined_tmp,combined_temp_size);combined_size=combined_temp_size;fav_writes++;return 1;}
 static int locked;static void W lock_store(void*p){assert(!locked);locked=1;}static void W unlock_store(void*p){assert(locked);locked=0;}
-static H W getmodulew(const uint16_t*n){assert(ends(n,"MapBlips.asi"));return mode==6?(H)10:0;}
+static H W getmodulew(const uint16_t*n){
+ if(ends(n,"MapBlips.asi"))return mode==6?(H)10:0;
+ if(ends(n,"ntdll.dll"))return (H)12;
+ assert(ends(n,"GTA6.asi")||ends(n,"GTA6.dll"));
+ return mode==9?m:0;
+}
+static unsigned W attributes(const uint16_t*n){
+ int dll=ends(n,"GTA6PlusOriginal\\GTA6.dll"),asi=ends(n,"GTA6PlusOriginal\\GTA6.asi");
+ assert(dll||asi);
+ if(mode==20&&asi){last_error=5;return 0xffffffffu;}
+ if(mode==21&&asi)return 0x10u;
+ if(mode==3||(mode==18&&dll)||(mode!=18&&mode!=19&&asi)){last_error=2;return 0xffffffffu;}
+ return 0x80u;
+}
+static int W register_notice(unsigned flags,void(W*f)(unsigned,const test_notice*,void*),void*ctx,void**cookie){
+ assert(!flags&&f&&!ctx&&!registered);if(mode==11)return -1;registered++;notify_fn=f;notify_ctx=ctx;*cookie=(void*)13;return 0;
+}
+static int W unregister_notice(void*cookie){assert(cookie==(void*)13&&registered&&!unregistered);unregistered++;notify_fn=0;return 0;}
 static unsigned W temppath(unsigned cap,uint16_t*p){assert(active==1&&cap>=32);const char*t="C:\\User\\Temp\\";for(size_t i=0;i<=strlen(t);i++)p[i]=t[i];return strlen(t);}
-static H W loadlib(const uint16_t*p){assert(active==1&&cache_pos==cache_size&&cache_size==sizeof rawbackend&&ends(p,"a39c58b38f7ee7ff.dll"));assert(!memcmp(cachebytes,rawbackend,sizeof rawbackend));cache_loaded++;if(mode==4){last_error=126;return 0;}return backend;}
+static H W loadlib(const uint16_t*p){
+ if(ends(p,"GTA6PlusOriginal\\GTA6.dll")||ends(p,"GTA6PlusOriginal\\GTA6.asi")){
+   assert(ends(p,mode==18?"GTA6PlusOriginal\\GTA6.asi":"GTA6PlusOriginal\\GTA6.dll"));
+   assert(!original_loads++&&!active);
+   if(notify_fn)assert(unwinds==(mode==16?0:1));
+   if(notify_fn){
+     uint16_t path[1024]={0};
+     const char*prefix=mode==15?"\\\\?\\":"";
+     unsigned i=0;for(;prefix[i];i++)path[i]=prefix[i];
+     for(unsigned j=0;p[j];j++)path[i++]=p[j];
+     if(mode==10)path[4]='X';
+     test_unicode full={i*2,(i+1)*2,0,path};
+     test_notice notice={0,0,&full,0,m,IMAGE_SIZE};
+     notify_calls++;
+     notify_fn(1,&notice,notify_ctx);
+   }
+   if(mode==14)return 0;
+   original_started++;
+   // Verify the notification completed its transaction before original entry.
+   if(mode==0||(mode>=4&&mode<=8)||mode==15||mode==16||mode==18){
+     assert(extra&&unwinds==1&&!expected_patches(m)&&rd32(m+0x2a39e0)==0x24);
+     for(int i=0;i<5;i++)assert(*(uintptr_t*)(extra+0x20000+i*8));
+   }else assert(expected_patches(m)||mode==2);
+   // Simulate the original publishing registry/render readiness.
+   m[0x1997ad5]=1;
+   return m;
+ }
+ assert(active==1&&original_started&&cache_pos==cache_size&&cache_size==sizeof rawbackend&&ends(p,"a39c58b38f7ee7ff.dll"));assert(!memcmp(cachebytes,rawbackend,sizeof rawbackend));cache_loaded++;if(mode==4){last_error=126;return 0;}return backend;}
 static int W deletefile(const uint16_t*p){assert(ends(p,"a39c58b38f7ee7ff.dll"));cache_deleted++;return 1;}
 static void* W procaddr(H h,const char*n);
 static int W mocked_backend_entry(H h,unsigned reason,void*reserved){
@@ -60,31 +122,44 @@ static int W mocked_backend_entry(H h,unsigned reason,void*reserved){
  if(reason==1){assert(!backend_attached&&!workers);backend_attached=1;}else backend_thread_events++;
  return 1;
 }
-static H W va(void *a,size_t size,unsigned flags,unsigned p){assert(size==EXT_SIZE&&flags==0x3000&&p==4);allocs++;if(allocs<=3)return 0;extra=a;assert(extra>m+IMAGE_SIZE&&extra+size<m+maplen);return a;}
+static H W va(void *a,size_t size,unsigned flags,unsigned p){assert(size==EXT_SIZE&&flags==0x3000&&p==4);allocs++;if(mode==16&&(uintptr_t)a>=(uintptr_t)side+0x600000)return 0;if(allocs<=3)return 0;extra=a;assert(extra>=m+IMAGE_SIZE&&extra+size<m+maplen);return a;}
 static int W vf(void*a,size_t n,unsigned flags){assert(a==extra&&!n&&flags==0x8000);return 1;}
-static int W vp(void*a,size_t size,unsigned protect,unsigned*old){protects++;assert(a>= (void*)m && a<(void*)(m+maplen));*old=0x20;return 1;}
+static int W vp(void*a,size_t size,unsigned protect,unsigned*old){
+ protects++;assert(a>= (void*)m && a<(void*)(m+maplen));
+ if(mode==13&&a==extra&&protect==0x20)sleep(5);
+ if(a==m+0x1000){assert(!original_started);if(mode==12)return 0;}
+ *old=0x20;return 1;
+}
 static int W flush(H h,const void*a,size_t n){return 1;}
 static unsigned char W addtable(void*a,unsigned n,uint64_t b){assert(a==extra+UNWIND_OFFSET&&n==UNWIND_COUNT&&b==(uintptr_t)extra);unwinds++;uint32_t*v=a;for(unsigned i=0;i<n;i++){assert(v[i*3]<v[i*3+1]&&v[i*3+2]<EXT_SIZE);if(i)assert(v[i*3]>v[i*3-3]);}return 1;}
 static unsigned char W deltable(void*a){unwinds--;return 1;}
-static void* W procaddr(H h,const char*n){assert(h==(H)10&&!strcmp(n,"RtlDeleteFunctionTable"));return deltable;}
-static H W snapshot(unsigned f,unsigned id){assert(f==4&&!id);return (H)4;}
-static int W first(H h,uint32_t*e){assert(e[0]==28);e[2]=51;e[3]=1;return 1;}
-static int W next(H h,uint32_t*e){last_error=18;return 0;}
+static void* W procaddr(H h,const char*n){
+ if(h==(H)12){
+   if(!strcmp(n,"LdrRegisterDllNotification"))return register_notice;
+   if(!strcmp(n,"LdrUnregisterDllNotification"))return unregister_notice;
+   assert(0);
+ }
+ assert(h==(H)10&&!strcmp(n,"RtlDeleteFunctionTable"));return deltable;
+}
+static H W snapshot(unsigned f,unsigned id){assert(f==4&&!id);snapshots++;return (H)4;}
+static int W first(H h,uint32_t*e){assert(e[0]==28);enum_index=1;e[2]=(mode==10&&snapshots==2)?52:51;e[3]=1;return 1;}
+static int W next(H h,uint32_t*e){if(mode==13&&enum_index<600){e[2]=51+enum_index++;return 1;}last_error=18;return 0;}
 static unsigned W err(void){return last_error;}
-static H W opent(unsigned access,int inh,unsigned id){assert(id==51);return (H)5;}
+static H W opent(unsigned access,int inh,unsigned id){open_calls++;if(mode==15 && (access&0x40)){last_error=5;return 0;}assert(access==0xA);assert(id==51||(mode==13&&id>=51&&id<651));if(mode==12&&open_calls==1){last_error=87;return 0;}if(mode==14){last_error=5;return 0;}return (H)5;}
 static unsigned W suspend(H h){assert(h==(H)5);suspends++;return 0;}
 static unsigned W resume(H h){assert(h==(H)5);resumes++;return 1;}
-static int W ctx(H h,void*c){assert(((uintptr_t)c&15)==0&&rd32(c+0x30)==0x100001);uintptr_t rip=mode==3?(uintptr_t)(m+0x1000):0x7ff000000000ULL;memcpy(c+0xf8,&rip,8);return 1;}
+static int W ctx(H h,void*c){assert(((uintptr_t)c&15)==0&&rd32(c+0x30)==0x100001);uintptr_t rip=(mode==3||mode==11||(mode==9&&suspends<=45))?(uintptr_t)(m+0x1000):0x7ff000000000ULL;memcpy(c+0xf8,&rip,8);return 1;}
 static int W disable(H h){return 1;}
 static void *resolve(const char*name){
+    assert(strcmp(name,"OpenThread")&&strcmp(name,"SuspendThread")&&strcmp(name,"ResumeThread")&&strcmp(name,"GetThreadContext")&&strcmp(name,"CreateToolhelp32Snapshot"));
 #define API(n,f) if(!strcmp(name,#n))return f
-    API(CloseHandle,closeh);API(CreateFileW,createfile);API(CreateThread,thread);API(CreateToolhelp32Snapshot,snapshot);
+    API(WaitForSingleObject,wait_thread);API(GetFileAttributesW,attributes);API(CloseHandle,closeh);API(CreateFileW,createfile);API(CreateThread,thread);API(CreateToolhelp32Snapshot,snapshot);
     API(DisableThreadLibraryCalls,disable);API(FlushInstructionCache,flush);API(FreeLibrary,freelib);API(GetCurrentProcess,proc);
     API(GetCurrentProcessId,pid);API(GetCurrentThreadId,tid);API(GetLastError,err);API(GetModuleFileNameW,filename);
     API(GetModuleHandleExW,getmodule);API(GetThreadContext,ctx);API(OpenThread,opent);API(ResumeThread,resume);
     API(RtlAddFunctionTable,addtable);API(RtlDeleteFunctionTable,deltable);API(Sleep,sleepfn);API(SuspendThread,suspend);
-    API(Thread32First,first);API(Thread32Next,next);API(VirtualAlloc,va);API(VirtualFree,vf);API(VirtualProtect,vp);API(WriteFile,writefile);API(ReadFile,readfile);API(MoveFileExW,movefile);API(GetFileSizeEx,filesize);API(FlushFileBuffers,flushfile);API(AcquireSRWLockExclusive,lock_store);API(ReleaseSRWLockExclusive,unlock_store);API(GetModuleHandleW,getmodulew);API(GetTempPathW,temppath);API(LoadLibraryW,loadlib);API(DeleteFileW,deletefile);
-    assert(!"unexpected primary ASI import");return 0;
+    API(Thread32First,first);API(Thread32Next,next);API(VirtualAlloc,va);API(VirtualFree,vf);API(VirtualProtect,vp);API(WriteFile,writefile);API(ReadFile,readfile);API(MoveFileExW,movefile);API(GetFileSizeEx,filesize);API(FlushFileBuffers,flushfile);API(AcquireSRWLockExclusive,lock_store);API(ReleaseSRWLockExclusive,unlock_store);API(GetModuleHandleW,getmodulew);API(GetProcAddress,procaddr);API(GetTempPathW,temppath);API(LoadLibraryW,loadlib);API(DeleteFileW,deletefile);
+    fprintf(stderr,"Unexpected import %s\n",name);assert(!"unexpected primary ASI import");return 0;
 }
 static void map_pe(unsigned char*buf,const char*name,size_t len){
  FILE*f=fopen(name,"rb");assert(f);unsigned char*raw=malloc(45000000);size_t size=fread(raw,1,45000000,f);fclose(f);
@@ -310,7 +385,7 @@ int main(int argc,char**argv){
  FILE*bf=fopen(argv[4],"rb");assert(bf);assert(fread(rawbackend,1,sizeof rawbackend,bf)==sizeof rawbackend&&fgetc(bf)==EOF);fclose(bf);
  backend=mmap(0,0x600000,7,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);assert(backend!=MAP_FAILED);map_pe(backend,argv[4],0x600000);
  if(mode==5||mode==8){memcpy(cachebytes,rawbackend,sizeof cachebytes);cache_size=sizeof cachebytes;if(mode==5)cachebytes[1234]^=1;}
- m=mmap(0,maplen,7,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);side=mmap(0,0x600000,7,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);assert(m!=MAP_FAILED&&side!=MAP_FAILED);
+ m=mmap(0,maplen,7,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);assert(m!=MAP_FAILED);side=m+0x3000000;
  map_pe(m,argv[1],maplen);map_pe(side,argv[2],0x600000);
  assert(exact_header(m)&&hash_text(m)==TEXT_FNV&&ready_to_patch(m)&&expected_patches(m));
  if(mode==1)m[0x1997ad5]=1;
@@ -322,24 +397,31 @@ int main(int argc,char**argv){
  }
  // The actual primary Plus DllMain is called without any backend CRT.
  int(W*entry)(H,unsigned,H)=(void*)(side+rd32(side+opt+16));
- assert(entry(side,1,0)==1&&workers==1);
- assert(entry(side,2,0)==1&&workers==1);assert(entry(side,3,0)==1&&workers==1);
+ assert(entry(side,1,0)==1);
+ unsigned oldworkers=workers;
+ assert(entry(side,2,0)==1&&workers==oldworkers);assert(entry(side,3,0)==1&&workers==oldworkers);
+ assert(!open_calls&&!suspends&&!resumes&&!snapshots);
  if(mode>=4&&mode<=7){
    assert(active==1&&!refused&&pins==1&&unwinds==1&&cache_loaded==(mode==4));
    assert(cache_writes==(mode==4));
    H out=(H)123;int (W*cb)(unsigned,const uint16_t*,H*)=*(void**)(extra+0x20020);assert(!cb(0,0,&out)&&!out);
-   printf("PASS fallback mode %d: Plus hook remains active; failed or duplicate backend never exposed.\n",mode);return 0;
+   printf("PASS controlled fallback mode %d: Plus active; failed or duplicate backend never exposed.\n",mode);return 0;
  }
- if(mode&&mode<=3){
-   assert(pins==1&&!cache_loaded&&!cache_writes);
-   assert(refused==1&&!active&&freed==1&&!unwinds);
-   if(mode==1||mode==3)assert(expected_patches(m)&&hash_text(m)==TEXT_FNV);
-   if(mode==3)assert(suspends==resumes&&suspends==40);
-   printf("PASS refusal mode %d; no patch writes.\n",mode);return 0;
+ if((mode>=1&&mode<=3)||(mode>=9&&mode<=14)||mode==17||(mode>=19&&mode<=21)){
+   assert(pins==1&&!cache_loaded&&!cache_writes&&!active&&refused==1&&!unwinds);
+   if(mode!=14)assert(expected_patches(m));
+   if(mode!=2&&mode!=14)assert(hash_text(m)==TEXT_FNV);
+   if(mode==3||mode==9||(mode>=19&&mode<=21))assert(!original_loads&&!registered&&workers==1);
+   if(mode==13)assert(original_started&&joined&&unregistered&&allocs==4);
+   printf("PASS controlled refusal mode %d; no late writes, no denied thread access.\n",mode);return 0;
  }
- assert(active==1&&!refused&&!freed&&unwinds==1&&allocs==4&&suspends==resumes&&suspends==1);
+ assert(active==1&&!refused&&!freed&&unwinds==1&&(mode==16?allocs>4:allocs==4)&&workers==2);
+ assert(registered==1&&unregistered==1&&notify_calls==1&&joined==1&&original_started==1);
  assert(pins==2&&cache_loaded==1&&cache_writes==(mode!=8)&&cache_pos==sizeof rawbackend);
- puts("PASS primary Plus attaches first; native backend cache byte-for-byte verified and loaded afterward.");
+ puts("PASS controlled-load handoff: original entry after patch and callback table; no thread access APIs.");
+ if(mode==15){puts("PASS long-path prefix matching.");return 0;}
+ if(mode==16){puts("PASS fallback nearby allocation when pre-reservation unavailable.");return 0;}
+ if(mode==18)puts("PASS GTA6.asi selected and patched before original initialization.");
  assert(rd32(m+0x2a39e0)==0x24);
  int64_t delta=(uintptr_t)extra-(uintptr_t)m-EXT_START;assert(delta>=0x30000);
  assert(prepare_native(delta));

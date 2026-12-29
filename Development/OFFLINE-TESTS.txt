@@ -1,11 +1,72 @@
-OFFLINE TEST REPORT (mocked host APIs; not live-game validation)
+GTA6 Plus 1.0.6 v1.2 — Offline tests
 
-Extended: 162 patches, 648 fixups, 159 unwind records
-PE DLL generated: 5231104 bytes, 36 imports, 30 unwind records
-Entry RVA 0x2bd8 image size 0x502000 imports ['AcquireSRWLockExclusive', 'CloseHandle', 'CreateFileW', 'CreateThread', 'CreateToolhelp32Snapshot', 'DeleteFileW', 'DisableThreadLibraryCalls', 'FlushFileBuffers', 'FlushInstructionCache', 'FreeLibrary', 'GetCurrentProcess', 'GetCurrentProcessId', 'GetCurrentThreadId', 'GetFileSizeEx', 'GetLastError', 'GetModuleFileNameW', 'GetModuleHandleExW', 'GetModuleHandleW', 'GetTempPathW', 'GetThreadContext', 'LoadLibraryW', 'MoveFileExW', 'OpenThread', 'ReadFile', 'ReleaseSRWLockExclusive', 'ResumeThread', 'RtlAddFunctionTable', 'RtlDeleteFunctionTable', 'Sleep', 'SuspendThread', 'Thread32First', 'Thread32Next', 'VirtualAlloc', 'VirtualFree', 'VirtualProtect', 'WriteFile']
-02c4c2e1ef123c78599b646b16832330099fca6c01d1aa40760be053ff3a80ef  GTA6 Plus V1.0.6.asi
+PE DLL generated: 5233664 bytes, 29 imports, 36 unwind records
+Entry RVA 0x30f5 image size 0x504000 imports ['AcquireSRWLockExclusive', 'CloseHandle', 'CreateFileW', 'CreateThread', 'DeleteFileW', 'DisableThreadLibraryCalls', 'FlushFileBuffers', 'FlushInstructionCache', 'GetCurrentProcess', 'GetFileAttributesW', 'GetFileSizeEx', 'GetLastError', 'GetModuleFileNameW', 'GetModuleHandleExW', 'GetModuleHandleW', 'GetProcAddress', 'GetTempPathW', 'LoadLibraryW', 'MoveFileExW', 'ReadFile', 'ReleaseSRWLockExclusive', 'RtlAddFunctionTable', 'RtlDeleteFunctionTable', 'Sleep', 'VirtualAlloc', 'VirtualFree', 'VirtualProtect', 'WaitForSingleObject', 'WriteFile']
 
-PASS primary Plus attaches first; native backend cache byte-for-byte verified and loaded afterward.
+=== Mode 0: PASS ===
+[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+CONTROLLED: selected original GTA6.dll.
+CONTROLLED: loading untouched original from GTA6PlusOriginal.
+ACTIVE: controlled pre-initialization Plus patch installed in memory; original trainer file was not changed.
+MapBlips: embedded cache verified and loaded. Waiting for native readiness.
+PASS controlled-load handoff: original entry after patch and callback table; no thread access APIs.
+ROW  0 page 4 addon.blip.safe.on
+ROW  1 page 4 addon.blip.safe.enemies
+ROW  2 page 4 addon.blip.safe.vehicles
+ROW  3 page 4 addon.blip.safe.people
+ROW  4 page 4 addon.blip.safe.dead
+ROW  5 page 4 addon.blip.safe.wreck
+ROW  6 page 4 addon.blip.safe.range
+ROW  7 page 4 addon.blip.safe.maxped
+ROW  8 page 4 addon.blip.safe.maxveh
+ROW  9 page 4 addon.blip.size
+ROW 10 page 4 addon.blip.a0.style
+ROW 11 page 4 addon.blip.a0.icon
+ROW 12 page 4 addon.blip.a0.pulse
+ROW 13 page 4 addon.blip.a1.style
+ROW 14 page 4 addon.blip.a1.icon
+ROW 15 page 4 addon.blip.a1.pulse
+ROW 16 page 4 addon.blip.a2.style
+ROW 17 page 4 addon.blip.a2.icon
+ROW 18 page 4 addon.blip.a2.pulse
+ROW 19 page 4 addon.blip.a3.style
+ROW 20 page 4 addon.blip.a3.icon
+ROW 21 page 4 addon.blip.a3.pulse
+ROW 22 page 4 addon.blip.a4.style
+ROW 23 page 4 addon.blip.a4.icon
+ROW 24 page 4 addon.blip.a4.pulse
+ROW 25 page 4 addon.blip.a5.style
+ROW 26 page 4 addon.blip.a5.icon
+ROW 27 page 4 addon.blip.a5.pulse
+ROW 28 page 4 addon.blip.a6.style
+ROW 29 page 4 addon.blip.a6.icon
+ROW 30 page 4 addon.blip.a6.pulse
+ROW 31 page 4 addon.blip.a7.style
+ROW 32 page 4 addon.blip.a7.icon
+ROW 33 page 4 addon.blip.a7.pulse
+ROW 34 page 4 addon.blip.a8.style
+ROW 35 page 4 addon.blip.a8.icon
+ROW 36 page 4 addon.blip.a8.pulse
+ROW 37 page 3 wesp.opacity.marker
+ROW 38 page 3 wesp.opacity.text
+ROW 39 page 2 esp.opacity.colours
+ROW 40 page 2 esp.opacity.faction
+ROW 41 page 2 esp.opacity.gang
+ROW 42 page 2 esp.opacity.tag
+ROW 43 page 5 plus.siren.env.enabled
+ROW 44 page 5 plus.siren.env.npc
+ROW 45 page 5 plus.siren.env.range
+ROW 46 page 5 plus.siren.env.intensity
+ROW 47 page 5 plus.siren.env.directional
+ROW 48 page 17 ui.menu.opacity
+ROW 49 page 17 theme.textshadow
+ROW 50 page 8 veh.bounce
+ROW 51 page 8 veh.bounce.intensity
+ROW 52 page 17 theme.screenposition
+ROW 53 page 6 plus.parachute.unlimited
+ROW 54 page 1 plus.knives.unlimited
+ROW 55 page 1 plus.basketballs.unlimited
+ROW 56 page 6 plus.body.character
 PASS safe MapBlips registration: enemy-only defaults, migrated keys, explicit warning labels/hints.
 PASS native 1.0.6 color reader: updated registry stride and 50% RGB-preserving opacity.
 PASS menu opacity: both geometry buffers, native navigation retained, prior HUD untouched; scoped shadow and bottom-right anchor; defaults unchanged.
@@ -29,41 +90,311 @@ PASS Mod Shop auto-apply: actual selection detour, fitted mismatch, stock remova
 PASS Body Shape: selector registered in Player / Body shape, native validation gated; both 44-slider profiles isolated, reset selected only, migration and persistence verified.
 PASS 162 patches, 648 fixups, 57 registered rows, 104 lookups; marker/text alpha; bundled backend; disabled siren.
 
-[GTA6 Plus V1.0.6 Consolidated Hook Fix] Startup; waiting for original vanilla 1.0.6.
-REFUSED: original registry/render initialization has already started. Full restart required; no native bytes changed.
-PASS refusal mode 1; no patch writes.
-[GTA6 Plus V1.0.6 Consolidated Hook Fix] Startup; waiting for original vanilla 1.0.6.
-REFUSED: original trainer is not the exact supported vanilla 1.0.6 (or is already modified).
-PASS refusal mode 2; no patch writes.
-[GTA6 Plus V1.0.6 Consolidated Hook Fix] Startup; waiting for original vanilla 1.0.6.
-REFUSED: trainer already initializing or threads not quiescent; original bytes unchanged.
-PASS refusal mode 3; no patch writes.
-[GTA6 Plus V1.0.6 Consolidated Hook Fix] Startup; waiting for original vanilla 1.0.6.
-ACTIVE: selective V1.0.6 Plus port installed; original GTA6 file was not changed. Open menu with your saved key or Home.
-WARNING: Windows could not load bundled MapBlips; Plus is active without MapBlips.
-PASS fallback mode 4: Plus hook remains active; failed or duplicate backend never exposed.
-[GTA6 Plus V1.0.6 Consolidated Hook Fix] Startup; waiting for original vanilla 1.0.6.
-ACTIVE: selective V1.0.6 Plus port installed; original GTA6 file was not changed. Open menu with your saved key or Home.
-WARNING: MapBlips cache differs from embedded copy; it was not loaded. Delete the versioned GTA6Plus-MapBlips cache DLL in TEMP and restart.
-PASS fallback mode 5: Plus hook remains active; failed or duplicate backend never exposed.
-[GTA6 Plus V1.0.6 Consolidated Hook Fix] Startup; waiting for original vanilla 1.0.6.
-ACTIVE: selective V1.0.6 Plus port installed; original GTA6 file was not changed. Open menu with your saved key or Home.
-WARNING: standalone MapBlips.asi is loaded; embedded backend skipped. Remove that ASI and restart.
-PASS fallback mode 6: Plus hook remains active; failed or duplicate backend never exposed.
-[GTA6 Plus V1.0.6 Consolidated Hook Fix] Startup; waiting for original vanilla 1.0.6.
-ACTIVE: selective V1.0.6 Plus port installed; original GTA6 file was not changed. Open menu with your saved key or Home.
-WARNING: cannot open MapBlips cache; Plus is active without MapBlips.
-PASS fallback mode 7: Plus hook remains active; failed or duplicate backend never exposed.
+=== Mode 1: PASS ===
+[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+CONTROLLED: selected original GTA6.dll.
+CONTROLLED: loading untouched original from GTA6PlusOriginal.
+REFUSED: original initialization flags were set before notification.
+PASS controlled refusal mode 1; no late writes, no denied thread access.
 
-[GTA6 Plus V1.0.6 Consolidated Hook Fix] Startup; waiting for original vanilla 1.0.6.
-ACTIVE: selective V1.0.6 Plus port installed; original GTA6 file was not changed. Open menu with your saved key or Home.
+=== Mode 2: PASS ===
+[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+CONTROLLED: selected original GTA6.dll.
+CONTROLLED: loading untouched original from GTA6PlusOriginal.
+REFUSED: mapped original is not exact Travers 1.0.6.
+PASS controlled refusal mode 2; no late writes, no denied thread access.
+
+=== Mode 3: PASS ===
+[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+REFUSED: missing GTA6PlusOriginal\GTA6.asi or GTA6.dll beside Plus. Move the untouched original there.
+PASS controlled refusal mode 3; no late writes, no denied thread access.
+
+=== Mode 4: PASS ===
+[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+CONTROLLED: selected original GTA6.dll.
+CONTROLLED: loading untouched original from GTA6PlusOriginal.
+ACTIVE: controlled pre-initialization Plus patch installed in memory; original trainer file was not changed.
+WARNING: Windows could not load bundled MapBlips; Plus is active without MapBlips.
+PASS controlled fallback mode 4: Plus active; failed or duplicate backend never exposed.
+
+=== Mode 5: PASS ===
+[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+CONTROLLED: selected original GTA6.dll.
+CONTROLLED: loading untouched original from GTA6PlusOriginal.
+ACTIVE: controlled pre-initialization Plus patch installed in memory; original trainer file was not changed.
+WARNING: MapBlips cache differs from embedded copy; it was not loaded. Delete the versioned GTA6Plus-MapBlips cache DLL in TEMP and restart.
+PASS controlled fallback mode 5: Plus active; failed or duplicate backend never exposed.
+
+=== Mode 6: PASS ===
+[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+CONTROLLED: selected original GTA6.dll.
+CONTROLLED: loading untouched original from GTA6PlusOriginal.
+ACTIVE: controlled pre-initialization Plus patch installed in memory; original trainer file was not changed.
+WARNING: standalone MapBlips.asi is loaded; embedded backend skipped. Remove that ASI and restart.
+PASS controlled fallback mode 6: Plus active; failed or duplicate backend never exposed.
+
+=== Mode 7: PASS ===
+[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+CONTROLLED: selected original GTA6.dll.
+CONTROLLED: loading untouched original from GTA6PlusOriginal.
+ACTIVE: controlled pre-initialization Plus patch installed in memory; original trainer file was not changed.
+WARNING: cannot open MapBlips cache; Plus is active without MapBlips.
+PASS controlled fallback mode 7: Plus active; failed or duplicate backend never exposed.
+
+=== Mode 8: PASS ===
+[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+CONTROLLED: selected original GTA6.dll.
+CONTROLLED: loading untouched original from GTA6PlusOriginal.
+ACTIVE: controlled pre-initialization Plus patch installed in memory; original trainer file was not changed.
 MapBlips: embedded cache verified and loaded. Waiting for native readiness.
-PASS primary Plus attaches first; native backend cache byte-for-byte verified and loaded afterward.
+PASS controlled-load handoff: original entry after patch and callback table; no thread access APIs.
+ROW  0 page 4 addon.blip.safe.on
+ROW  1 page 4 addon.blip.safe.enemies
+ROW  2 page 4 addon.blip.safe.vehicles
+ROW  3 page 4 addon.blip.safe.people
+ROW  4 page 4 addon.blip.safe.dead
+ROW  5 page 4 addon.blip.safe.wreck
+ROW  6 page 4 addon.blip.safe.range
+ROW  7 page 4 addon.blip.safe.maxped
+ROW  8 page 4 addon.blip.safe.maxveh
+ROW  9 page 4 addon.blip.size
+ROW 10 page 4 addon.blip.a0.style
+ROW 11 page 4 addon.blip.a0.icon
+ROW 12 page 4 addon.blip.a0.pulse
+ROW 13 page 4 addon.blip.a1.style
+ROW 14 page 4 addon.blip.a1.icon
+ROW 15 page 4 addon.blip.a1.pulse
+ROW 16 page 4 addon.blip.a2.style
+ROW 17 page 4 addon.blip.a2.icon
+ROW 18 page 4 addon.blip.a2.pulse
+ROW 19 page 4 addon.blip.a3.style
+ROW 20 page 4 addon.blip.a3.icon
+ROW 21 page 4 addon.blip.a3.pulse
+ROW 22 page 4 addon.blip.a4.style
+ROW 23 page 4 addon.blip.a4.icon
+ROW 24 page 4 addon.blip.a4.pulse
+ROW 25 page 4 addon.blip.a5.style
+ROW 26 page 4 addon.blip.a5.icon
+ROW 27 page 4 addon.blip.a5.pulse
+ROW 28 page 4 addon.blip.a6.style
+ROW 29 page 4 addon.blip.a6.icon
+ROW 30 page 4 addon.blip.a6.pulse
+ROW 31 page 4 addon.blip.a7.style
+ROW 32 page 4 addon.blip.a7.icon
+ROW 33 page 4 addon.blip.a7.pulse
+ROW 34 page 4 addon.blip.a8.style
+ROW 35 page 4 addon.blip.a8.icon
+ROW 36 page 4 addon.blip.a8.pulse
+ROW 37 page 3 wesp.opacity.marker
+ROW 38 page 3 wesp.opacity.text
+ROW 39 page 2 esp.opacity.colours
+ROW 40 page 2 esp.opacity.faction
+ROW 41 page 2 esp.opacity.gang
+ROW 42 page 2 esp.opacity.tag
+ROW 43 page 5 plus.siren.env.enabled
+ROW 44 page 5 plus.siren.env.npc
+ROW 45 page 5 plus.siren.env.range
+ROW 46 page 5 plus.siren.env.intensity
+ROW 47 page 5 plus.siren.env.directional
+ROW 48 page 17 ui.menu.opacity
+ROW 49 page 17 theme.textshadow
+ROW 50 page 8 veh.bounce
+ROW 51 page 8 veh.bounce.intensity
+ROW 52 page 17 theme.screenposition
+ROW 53 page 6 plus.parachute.unlimited
+ROW 54 page 1 plus.knives.unlimited
+ROW 55 page 1 plus.basketballs.unlimited
+ROW 56 page 6 plus.body.character
+PASS safe MapBlips registration: enemy-only defaults, migrated keys, explicit warning labels/hints.
+PASS native 1.0.6 color reader: updated registry stride and 50% RGB-preserving opacity.
+PASS menu opacity: both geometry buffers, native navigation retained, prior HUD untouched; scoped shadow and bottom-right anchor; defaults unchanged.
+PASS actual bridge: independent enemies/all-people/all-vehicles toggles, hostile inversion and hard cap.
+PASS Vehicle Bounce: compatible backend availability, 5-second readiness, clamp, disable, and game loading gate.
+PASS bundled MapBlips backend, actual bridge writes, enable/disable, no external lookup or reference churn, and invalid marker refusal.
+PASS World ESP: only two global Colours controls, all five categories, shared marker and label scopes, grouped items/keypads, polygon alpha, new label geometry only, zero and full opacity.
+PASS silent automatic knife and basketball Give; delayed native completion, partial success, cancellation, same-item manual toast, initial basketball, ownership loss, holster, re-enable and no duplicates.
+PASS unlimited items: stock held reader and actual native weapon enqueue; zero generic item count with valid melee ownership; exact replacements with real Unarmed 5595784F; 11 identical Survival Knife -> Unarmed transitions replayed, including zero-owner dropped instance with checked reads; holster, failed reads, changed character and different weapon do not grant; parachute unchanged.
+PASS Preview 3 toolbar: wrapping, 18 groups, remembered subpage, native search reset/persistence, native keybinds and page IDs.
+PASS Preview 3 Activated: live enabled/modified values, associated settings, disabled/hidden/action filtering, balanced collapsed groups, empty state, native navigation.
+PASS Favorites: clickable leading stars, original row dimensions restored, actions supported, shared persistent container, reload, remove and two-column Favorites. Money mixed-section routing and ESP/cheat preservation.
+PASS actual label boundary: native basic and extended text with reset X corrected to after star/Plus; actual label Y controls icon alignment; right-side values unchanged.
+PASS Plus provenance: all 57 registered keys match; unrelated and similarly named native keys excluded; actual original rectangle allocator confirms leading space (including nonzero native indentation), right edge unchanged, vertical centering at different row heights, one icon per row, clipped rows ignored, and row origin/width/cursor restored.
+PASS layout: shared columns across native source pages, original row/card callbacks, full-width cards, disabled gates, narrow-window fallback, all requested destinations, Cheats rail and search.
+PASS Money tab: mixed-section money rows moved, robbery group included, unrelated player row remains under Player, two-column render.
+PASS Keep my save clean registration defaults ON, other native cheats unchanged.
+PASS Preview 3 resize: root-only bottom edge, height clamp, corner resize, non-root preservation, visible grip and footer spacing.
+PASS native tuning: emblem inset and cursor restoration on every custom combo, equal, mixed and out-of-range wheel readback, 42-level fitting, staggered height/size, kit and restore, refusal, cancellation, timeout.
+PASS Mod Shop auto-apply: actual selection detour, fitted mismatch, stock removal, worker busy, one-shot, generation invalidation, manual apply.
+PASS Body Shape: selector registered in Player / Body shape, native validation gated; both 44-slider profiles isolated, reset selected only, migration and persistence verified.
 PASS 162 patches, 648 fixups, 57 registered rows, 104 lookups; marker/text alpha; bundled backend; disabled siren.
 
-PASS actual backend wrappers: live entity validation, null handle, stale entity, invalid coordinates, and coordinate creation.
-PASS suppression gate: clear owned records before scanning; skip scan while suppressed; preserve allowed scanning.
-PASS retirement: check current owned handle, one synchronous removal, skip empty/invalid handles.
+=== Mode 9: PASS ===
+[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+REFUSED: GTA6.asi/GTA6.dll is already loaded. Move the untouched original into GTA6PlusOriginal and restart.
+PASS controlled refusal mode 9; no late writes, no denied thread access.
+
+=== Mode 10: PASS ===
+[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+CONTROLLED: selected original GTA6.dll.
+CONTROLLED: loading untouched original from GTA6PlusOriginal.
+REFUSED: early notification did not match or preparation timed out. Original loaded without Plus.
+PASS controlled refusal mode 10; no late writes, no denied thread access.
+
+=== Mode 11: PASS ===
+[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+CONTROLLED: selected original GTA6.dll.
+REFUSED: early notification registration failed. Loading stock trainer only.
+PASS controlled refusal mode 11; no late writes, no denied thread access.
+
+=== Mode 12: PASS ===
+[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+CONTROLLED: selected original GTA6.dll.
+CONTROLLED: loading untouched original from GTA6PlusOriginal.
+REFUSED: original text protection could not be changed.
+PASS controlled refusal mode 12; no late writes, no denied thread access.
+
+=== Mode 13: PASS ===
+[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+CONTROLLED: selected original GTA6.dll.
+CONTROLLED: loading untouched original from GTA6PlusOriginal.
+REFUSED: early notification did not match or preparation timed out. Original loaded without Plus.
+PASS controlled refusal mode 13; no late writes, no denied thread access.
+
+=== Mode 14: PASS ===
+[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+CONTROLLED: selected original GTA6.dll.
+CONTROLLED: loading untouched original from GTA6PlusOriginal.
+REFUSED: Windows failed to load the original trainer; check the original trainer/launcher logs.
+PASS controlled refusal mode 14; no late writes, no denied thread access.
+
+=== Mode 15: PASS ===
+[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+CONTROLLED: selected original GTA6.dll.
+CONTROLLED: loading untouched original from GTA6PlusOriginal.
+ACTIVE: controlled pre-initialization Plus patch installed in memory; original trainer file was not changed.
+MapBlips: embedded cache verified and loaded. Waiting for native readiness.
+PASS controlled-load handoff: original entry after patch and callback table; no thread access APIs.
+PASS long-path prefix matching.
+
+=== Mode 16: PASS ===
+[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+CONTROLLED: selected original GTA6.dll.
+CONTROLLED: loading untouched original from GTA6PlusOriginal.
+ACTIVE: controlled pre-initialization Plus patch installed in memory; original trainer file was not changed.
+MapBlips: embedded cache verified and loaded. Waiting for native readiness.
+PASS controlled-load handoff: original entry after patch and callback table; no thread access APIs.
+PASS fallback nearby allocation when pre-reservation unavailable.
+
+=== Mode 17: PASS ===
+[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+CONTROLLED: selected original GTA6.dll.
+REFUSED: preparation worker unavailable. Loading stock trainer only.
+PASS controlled refusal mode 17; no late writes, no denied thread access.
+
+=== Mode 18: PASS ===
+[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+CONTROLLED: selected original GTA6.asi.
+CONTROLLED: loading untouched original from GTA6PlusOriginal.
+ACTIVE: controlled pre-initialization Plus patch installed in memory; original trainer file was not changed.
+MapBlips: embedded cache verified and loaded. Waiting for native readiness.
+PASS controlled-load handoff: original entry after patch and callback table; no thread access APIs.
+PASS GTA6.asi selected and patched before original initialization.
+ROW  0 page 4 addon.blip.safe.on
+ROW  1 page 4 addon.blip.safe.enemies
+ROW  2 page 4 addon.blip.safe.vehicles
+ROW  3 page 4 addon.blip.safe.people
+ROW  4 page 4 addon.blip.safe.dead
+ROW  5 page 4 addon.blip.safe.wreck
+ROW  6 page 4 addon.blip.safe.range
+ROW  7 page 4 addon.blip.safe.maxped
+ROW  8 page 4 addon.blip.safe.maxveh
+ROW  9 page 4 addon.blip.size
+ROW 10 page 4 addon.blip.a0.style
+ROW 11 page 4 addon.blip.a0.icon
+ROW 12 page 4 addon.blip.a0.pulse
+ROW 13 page 4 addon.blip.a1.style
+ROW 14 page 4 addon.blip.a1.icon
+ROW 15 page 4 addon.blip.a1.pulse
+ROW 16 page 4 addon.blip.a2.style
+ROW 17 page 4 addon.blip.a2.icon
+ROW 18 page 4 addon.blip.a2.pulse
+ROW 19 page 4 addon.blip.a3.style
+ROW 20 page 4 addon.blip.a3.icon
+ROW 21 page 4 addon.blip.a3.pulse
+ROW 22 page 4 addon.blip.a4.style
+ROW 23 page 4 addon.blip.a4.icon
+ROW 24 page 4 addon.blip.a4.pulse
+ROW 25 page 4 addon.blip.a5.style
+ROW 26 page 4 addon.blip.a5.icon
+ROW 27 page 4 addon.blip.a5.pulse
+ROW 28 page 4 addon.blip.a6.style
+ROW 29 page 4 addon.blip.a6.icon
+ROW 30 page 4 addon.blip.a6.pulse
+ROW 31 page 4 addon.blip.a7.style
+ROW 32 page 4 addon.blip.a7.icon
+ROW 33 page 4 addon.blip.a7.pulse
+ROW 34 page 4 addon.blip.a8.style
+ROW 35 page 4 addon.blip.a8.icon
+ROW 36 page 4 addon.blip.a8.pulse
+ROW 37 page 3 wesp.opacity.marker
+ROW 38 page 3 wesp.opacity.text
+ROW 39 page 2 esp.opacity.colours
+ROW 40 page 2 esp.opacity.faction
+ROW 41 page 2 esp.opacity.gang
+ROW 42 page 2 esp.opacity.tag
+ROW 43 page 5 plus.siren.env.enabled
+ROW 44 page 5 plus.siren.env.npc
+ROW 45 page 5 plus.siren.env.range
+ROW 46 page 5 plus.siren.env.intensity
+ROW 47 page 5 plus.siren.env.directional
+ROW 48 page 17 ui.menu.opacity
+ROW 49 page 17 theme.textshadow
+ROW 50 page 8 veh.bounce
+ROW 51 page 8 veh.bounce.intensity
+ROW 52 page 17 theme.screenposition
+ROW 53 page 6 plus.parachute.unlimited
+ROW 54 page 1 plus.knives.unlimited
+ROW 55 page 1 plus.basketballs.unlimited
+ROW 56 page 6 plus.body.character
+PASS safe MapBlips registration: enemy-only defaults, migrated keys, explicit warning labels/hints.
+PASS native 1.0.6 color reader: updated registry stride and 50% RGB-preserving opacity.
+PASS menu opacity: both geometry buffers, native navigation retained, prior HUD untouched; scoped shadow and bottom-right anchor; defaults unchanged.
+PASS actual bridge: independent enemies/all-people/all-vehicles toggles, hostile inversion and hard cap.
+PASS Vehicle Bounce: compatible backend availability, 5-second readiness, clamp, disable, and game loading gate.
+PASS bundled MapBlips backend, actual bridge writes, enable/disable, no external lookup or reference churn, and invalid marker refusal.
+PASS World ESP: only two global Colours controls, all five categories, shared marker and label scopes, grouped items/keypads, polygon alpha, new label geometry only, zero and full opacity.
+PASS silent automatic knife and basketball Give; delayed native completion, partial success, cancellation, same-item manual toast, initial basketball, ownership loss, holster, re-enable and no duplicates.
+PASS unlimited items: stock held reader and actual native weapon enqueue; zero generic item count with valid melee ownership; exact replacements with real Unarmed 5595784F; 11 identical Survival Knife -> Unarmed transitions replayed, including zero-owner dropped instance with checked reads; holster, failed reads, changed character and different weapon do not grant; parachute unchanged.
+PASS Preview 3 toolbar: wrapping, 18 groups, remembered subpage, native search reset/persistence, native keybinds and page IDs.
+PASS Preview 3 Activated: live enabled/modified values, associated settings, disabled/hidden/action filtering, balanced collapsed groups, empty state, native navigation.
+PASS Favorites: clickable leading stars, original row dimensions restored, actions supported, shared persistent container, reload, remove and two-column Favorites. Money mixed-section routing and ESP/cheat preservation.
+PASS actual label boundary: native basic and extended text with reset X corrected to after star/Plus; actual label Y controls icon alignment; right-side values unchanged.
+PASS Plus provenance: all 57 registered keys match; unrelated and similarly named native keys excluded; actual original rectangle allocator confirms leading space (including nonzero native indentation), right edge unchanged, vertical centering at different row heights, one icon per row, clipped rows ignored, and row origin/width/cursor restored.
+PASS layout: shared columns across native source pages, original row/card callbacks, full-width cards, disabled gates, narrow-window fallback, all requested destinations, Cheats rail and search.
+PASS Money tab: mixed-section money rows moved, robbery group included, unrelated player row remains under Player, two-column render.
+PASS Keep my save clean registration defaults ON, other native cheats unchanged.
+PASS Preview 3 resize: root-only bottom edge, height clamp, corner resize, non-root preservation, visible grip and footer spacing.
+PASS native tuning: emblem inset and cursor restoration on every custom combo, equal, mixed and out-of-range wheel readback, 42-level fitting, staggered height/size, kit and restore, refusal, cancellation, timeout.
+PASS Mod Shop auto-apply: actual selection detour, fitted mismatch, stock removal, worker busy, one-shot, generation invalidation, manual apply.
+PASS Body Shape: selector registered in Player / Body shape, native validation gated; both 44-slider profiles isolated, reset selected only, migration and persistence verified.
+PASS 162 patches, 648 fixups, 57 registered rows, 104 lookups; marker/text alpha; bundled backend; disabled siren.
+
+=== Mode 19: PASS ===
+[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+REFUSED: both GTA6.asi and GTA6.dll exist inside GTA6PlusOriginal. Keep exactly one original.
+PASS controlled refusal mode 19; no late writes, no denied thread access.
+
+=== Mode 20: PASS ===
+[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+REFUSED: cannot inspect an original trainer candidate (access error or non-file). Check GTA6PlusOriginal.
+PASS controlled refusal mode 20; no late writes, no denied thread access.
+
+=== Mode 21: PASS ===
+[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+REFUSED: cannot inspect an original trainer candidate (access error or non-file). Check GTA6PlusOriginal.
+PASS controlled refusal mode 21; no late writes, no denied thread access.
+
+=== v12-store-tests.txt ===
 WARNING: could not migrate gta6plus.bin; original settings retained for retry.
 ACTIVE: legacy Favorites/Body Shape settings migrated into gta6plus.bin.
 PASS migrate both legacy bins, preserving exact byte content and non-overwritten backups; failed rename retains originals.
@@ -72,3 +403,10 @@ PASS concurrent Favorites/Body Shape writers preserve both sections.
 WARNING: gta6plus.bin unreadable or incompatible; original retained, Plus store writes disabled.
 PASS CRC-corrupted consolidated file is retained byte-for-byte; writes disabled.
 PASS all single-container persistence tests.
+
+=== v12-backend-tests.txt ===
+PASS actual backend wrappers: live entity validation, null handle, stale entity, invalid coordinates, and coordinate creation.
+PASS suppression gate: clear owned records before scanning; skip scan while suppressed; preserve allowed scanning.
+PASS retirement: check current owned handle, one synchronous removal, skip empty/invalid handles.
+
+All tests use mocked interfaces / offline checks. No live Windows/Vodka gameplay test.
