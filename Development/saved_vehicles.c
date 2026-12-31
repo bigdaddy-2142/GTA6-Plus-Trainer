@@ -11,6 +11,7 @@ extern void (*paint_lock_exclusive)(void*),(*paint_unlock_exclusive)(void*);
 extern volatile u32 garage_generation,garage_dirty,garage_ready,garage_save_request,garage_spawn_request,garage_delete_request;
 extern volatile u32 garage_spawn_state;
 extern void garage_request_write(void);
+extern void garage_notice(int,const char*,...);
 extern u8 native_garage_name_input(const char*,char*,u64);
 extern char garage_edit_name[48],garage_submit_name[48];
 extern int native_garage_ids[26];
@@ -42,6 +43,20 @@ static GEX int garage_ui_idle(void){
  return !garage_move_request&&!garage_spawn_state&&!garage_save_request&&!garage_delete_request&&!garage_spawn_request;
 }
 static int inside_id=-1;
+static u8 clone_capture_mode,clone_pending;
+static u8 clone_captured;
+#define CLONE_SLOT GARAGE_COUNT
+/* The 101st scratch record is outside the UI, JSON, and native 16-slot mirror. */
+FEX u8* feature_commit_record(const u8*record){
+ if(clone_capture_mode){
+   u8*dst=native_garage_slots+CLONE_SLOT*GARAGE_RECORD;
+   for(unsigned i=0;i<GARAGE_RECORD;i++)dst[i]=record[i];
+   clone_captured=record[0]!=0;
+   return 0;
+ }
+ paint_lock_exclusive(&native_garage_lock);return native_garage_slots;
+}
+
 static u64 inside_player,inside_target;
 static u8 inside_armed;
 GEX u8 garage_write_hook(void){
@@ -75,11 +90,80 @@ static GEX int garage_selection(void){
 static GEX void garage_copy_name(char*d,const char*s){
  unsigned i=0;for(;i<47&&s[i];i++)d[i]=s[i];for(;i<48;i++)d[i]=0;
 }
+/* Rename is a metadata-only operation, on the same thread and under the
+   same lock as the stock garage worker. The canonical 100-slot store and
+   legacy/JSON mirrors are synchronized by the normal write path. */
+static FEX void garage_rename_selected(void){
+ int slot=native_garage_ids[0]>=0?garage_get_slot(native_garage_ids[0]):-1;
+ if((unsigned)slot>=GARAGE_COUNT){garage_notice(2,"Select a valid saved vehicle slot.");return;}
+ int result=0;
+ paint_lock_exclusive(&native_garage_lock);
+ char name[48];garage_copy_name(name,garage_submit_name);
+ int meaningful=0;
+ for(unsigned i=0;i<47&&name[i];i++)
+   if((u8)name[i]>32&&(u8)name[i]!=127){meaningful=1;break;}
+ u8 *record=native_garage_slots+slot*GARAGE_RECORD;
+ if(!record[0])result=1;
+ else if(!meaningful)result=2;
+ else{
+   int changed=0;
+   for(unsigned i=0;i<48;i++)if(record[1+i]!=(u8)name[i]){changed=1;break;}
+   if(changed){
+     garage_copy_name((char*)record+1,name);
+     __atomic_add_fetch(&garage_generation,1,__ATOMIC_ACQ_REL);
+     result=3;
+   }else result=4;
+ }
+ paint_unlock_exclusive(&native_garage_lock);
+ if(result==3){
+   garage_request_write();
+   __atomic_store_n(&garage_dirty,1,__ATOMIC_RELEASE);
+   garage_notice(0,"Saved vehicle renamed.");
+ }else if(result==1)garage_notice(2,"Select an occupied saved vehicle slot to rename.");
+ else if(result==2)garage_notice(2,"Enter a vehicle name first.");
+ else if(result==4)garage_notice(0,"Saved vehicle already has that name.");
+}
+static FEX void feature_garage_tick(void*p){
+ if(clone_pending&&!garage_spawn_request&&!garage_spawn_state)clone_pending=0;
+ /* Native action consumption is on the same game thread as the garage.
+    Never save while moving, restoring or when the native context is unavailable. */
+ int clone=clone_near_id>=0&&native_consume(clone_near_id);
+ int save=save_near_id>=0&&native_consume(save_near_id);
+ int rename=rename_vehicle_id>=0&&native_consume(rename_vehicle_id);
+ if(!clone&&!save&&!rename)return;
+ if(!garage_ready){garage_notice(2,"Saved vehicle records are still loading.");return;}
+ if(rename){
+   if(clone||save||!garage_ui_idle()||clone_pending||__atomic_load_n(&garage_move_result,__ATOMIC_ACQUIRE)){garage_notice(2,"A garage operation is already pending.");return;}
+   garage_rename_selected();return;
+ }
+ if(!feature_ready()){
+   garage_notice(2,"Player or native vehicle context is unavailable.");
+   logmsg("[PlusGarage] Nearby action: native context=%d player=%p",native_game_context_ready(),game_player());return;
+ }
+ if(!garage_ui_idle()||clone_pending){
+   garage_notice(2,"A garage operation is already pending.");
+   logmsg("[PlusGarage] Nearby action blocked: move=%u state=%u save=%u delete=%u spawn=%u clone=%u",garage_move_request,garage_spawn_state,garage_save_request,garage_delete_request,garage_spawn_request,clone_pending);return;
+ }
+ u64 v=feature_nearest();
+ if(!v){garage_notice(2,"No readable vehicle within 50 m.");logmsg("[PlusGarage] Nearby action: no vehicle passed pool/position validation.");return;}
+ logmsg("[PlusGarage] Nearby action: selected vehicle %p (clone=%d)",(void*)v,clone);
+ if(clone){
+   clone_captured=0;clone_capture_mode=1;
+   native_garage_save(v,CLONE_SLOT);
+   clone_capture_mode=0;
+   if(!clone_captured){garage_notice(2,"Could not capture nearest vehicle.");return;}
+   clone_pending=1;
+   __atomic_store_n(&garage_spawn_request,1,__ATOMIC_RELEASE);
+ }else native_garage_save(v,garage_selection());
+}
 GEX void garage_card100(void){
  if(!garage_ready){native_heading("Loading saved vehicles...",0,0);return;}
  unsigned result=__atomic_exchange_n(&garage_move_result,0,__ATOMIC_ACQ_REL);
  if(result&&result<=GARAGE_COUNT&&native_garage_ids[0]>=0)native_set_value(native_garage_ids[0],(float)(result-1));
- if(native_garage_name_input("Vehicle name (optional)",garage_edit_name,48)){
+ int icon=garage_emblem_scope?emblem_begin():0;
+ u8 edited=native_garage_name_input("Vehicle name (optional)",garage_edit_name,48);
+ emblem_end(icon);
+ if(edited){
    paint_lock_exclusive(&native_garage_lock);garage_copy_name(garage_submit_name,garage_edit_name);paint_unlock_exclusive(&native_garage_lock);
  }
  if(inside_id<0){inside_id=lookup("plus.garage.inside");if(inside_id>=0)set_avail(inside_id,1,0);}
@@ -197,6 +281,7 @@ static GEX void garage_move_tick(void){
  if(moved){garage_request_write();__atomic_store_n(&garage_dirty,1,__ATOMIC_RELEASE);__atomic_store_n(&garage_move_result,b+1,__ATOMIC_RELEASE);}
 }
 GEX void garage_spawn_hook(int slot,void*p){
+ if(clone_pending)slot=CLONE_SLOT;
  /* Capture the player at the accepted spawn request, not at a random later tick. */
  if(!garage_spawn_state){
    inside_target=0;
@@ -204,6 +289,7 @@ GEX void garage_spawn_hook(int slot,void*p){
    inside_player=inside_armed?(u64)game_player():0;
  }
  native_garage_spawn(slot,p);
+ if(clone_pending&&(garage_spawn_state||!garage_spawn_request))clone_pending=0;
  if(!garage_spawn_state){inside_armed=0;inside_player=0;}
 }
 static GEX void garage_seat(u64 v){
@@ -224,22 +310,7 @@ static GEX void garage_seat(u64 v){
  garage_ctx_init(ctx);garage_ctx_handle(ctx,ped);garage_ctx_handle(ctx,veh);garage_ctx_u32(ctx,0xffffffffu);
  if(garage_ctx_invoke(ctx,0xee3a097b6582f6ebULL))logmsg("[PlusGarage] Spawn Inside: driver seat request submitted.");
 }
-extern u8 native_game_context_ready(void);
-static GEX void capture_tick(void){
- /* Inventory drain callback runs every gameplay update, even with an
-    empty garage and all item refills off. PAD suppression is frame-local.
-    No Windows keyboard, cursor or menu input is intercepted. */
- if(capture_id<0||!native_menu_open||!get_bool(capture_id)||
-    game_loading||game_blocked()||!game_player()||!native_game_context_ready())return;
- /* Verified VISE menu control names / groups, precomputed JOAAT hashes. */
- const u32 axes[]={0xa987235fu,0xd2047988u,0x9959a6f0u};
- u64 ctx[40] __attribute__((aligned(16)));
- for(unsigned group=0;group<=2;group+=2)for(unsigned i=0;i<3;i++){
-   garage_ctx_init(ctx);garage_ctx_u32(ctx,group);garage_ctx_u32(ctx,axes[i]);garage_ctx_u32(ctx,1);
-   if(!garage_ctx_invoke(ctx,0xf863094301664992ULL))return;
- }
-}
 GEX void garage_tick_hook(void*p){
- garage_move_tick();native_garage_tick(p);
+ garage_move_tick();feature_garage_tick(p);native_garage_tick(p);
  if(inside_target){u64 v=inside_target;inside_target=0;garage_seat(v);}
 }

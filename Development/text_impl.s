@@ -136,3 +136,18 @@ body_desired_read:
     movl (%rdx,%rcx),%edx
 .Lbody_done:
     jmp body_desired_resume
+
+
+# Internal native raw-input handlers expect the capture byte in ECX, and
+# retain raw-data/count registers in RDX/R8. This leaf preserves them.
+.globl raw_capture_gate
+.type raw_capture_gate,@function
+raw_capture_gate:
+ movzbl native_raw_capture(%rip),%ecx
+ test %cl,%cl
+ jne 1f
+ cmpb $0,native_menu_open(%rip)
+ je 1f
+ movzbl capture_setting(%rip),%ecx
+1: ret
+.size raw_capture_gate, .-raw_capture_gate

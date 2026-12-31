@@ -52,6 +52,7 @@ static void logline(const char*);
 #include "settings_store.h"
 #include "garage_json.h"
 #include "screenshot_capture.h"
+#include "mouse_sink.h"
 static const WCHAR legacy_backend_name[]={'M','a','p','B','l','i','p','s','.','a','s','i',0};
 static void start_log(void){
     DWORD n=GetModuleFileNameW(self,logpath,1000);
@@ -97,6 +98,7 @@ static int set_addon_perms(unsigned char *a){
            VirtualProtect(a+0x11000,0xf000,RX,&old)&&
            VirtualProtect(a+0x25000,0x22000,RO,&old)&&
            VirtualProtect(a+0x47000,0xa000,RX,&old)&&
+           VirtualProtect(a+0x72000,0xa000,RX,&old)&&
            FlushInstructionCache(GetCurrentProcess(),a,EXT_SIZE);
 }
 /* Loader notification: called before dynamic linking/CRT startup.
@@ -228,6 +230,7 @@ static DWORD W prepare_worker(void *unused){
     *(uintptr_t*)(a+0x20020)=(uintptr_t)embedded_backend;
     *(uintptr_t*)(a+0x20028)=(uintptr_t)garage_sync;
     *(uintptr_t*)(a+0x20030)=(uintptr_t)shot_poll;
+    *(uintptr_t*)(a+0x20038)=(uintptr_t)mouse_sink_poll;
     if(!set_addon_perms(a)){failure=E_PERMS;goto refused;}
     if(!unwind_registered){
         if(!RtlAddFunctionTable(a+UNWIND_OFFSET,UNWIND_COUNT,(uint64_t)(uintptr_t)a)){failure=E_UNWIND;goto refused;}
@@ -291,7 +294,7 @@ static int original_file_status(const WCHAR *path){
 }
 static DWORD W start(void *arg){
     (void)arg;
-    start_log();logline("[GTA6 Plus 1.0.6 v1.3 Mouse Capture + Compact Garage] Startup.");
+    start_log();logline("[GTA6 Plus 1.0.6 v1.4] Startup.");
     HANDLE pin=0;
     if(!GetModuleHandleExW(5,(const WCHAR*)self,&pin)){logline("REFUSED: could not pin Plus module.");return 0;}
     // The original must not be automatically loaded by another ASI loader.

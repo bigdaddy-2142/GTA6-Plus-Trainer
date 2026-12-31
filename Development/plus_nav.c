@@ -34,7 +34,7 @@ extern void native_garage_card(void);
 extern void garage_card100(void),garage_list_draw(void),garage_list_cancel(void);
 extern u8 native_record_visible(const char*);
 extern int native_garage_ids[26];
-static u8 saved_card_scope;
+static u8 saved_card_scope,garage_emblem_scope;
 static const char *saved_key(int i){
  if(i==0)return "gar.save.slot";
  if(i==1)return "gar.save.now";
@@ -113,7 +113,7 @@ int group_for_page(int p) {
  return defaults[p];
 }
 static int explicit_destination(const char*s){
- if(same(s,"Saved vehicle garage"))return NAV_SAVED;
+ if(same(s,"Saved vehicle garage")||same(s,"Saved cars"))return NAV_SAVED;
  if(same(s,"Partner")||same(s,"Clothes and other people")||
     same(s,"Take over somebody")||same(s,"Become somebody else")||
     same(s,"Profile and relationship")||same(s,"Profile & relationship")||
@@ -319,7 +319,7 @@ static int starts(const char*s,const char*p){
  if(!s)return 0;while(*p&&*s==*p){s++;p++;}return !*p;
 }
 static int record_destination(int p,const char*group,const char*key){
- if(p==8&&(starts(key,"gar.save.")||same(key,"plus.garage.inside")))return NAV_SAVED;
+ if(p==8&&(starts(key,"gar.save.")||starts(key,"plus.garage.")))return NAV_SAVED;
  if(p<15&&p!=2&&p!=3&&p!=13&&
    ((same(key,"pl.money")||starts(key,"pl.money."))||same(key,"inv.cashcap")||same(key,"stat.money")||same(key,"stat.bank")||starts(key,"econ.")||starts(key,"loot.")||starts(key,"rob.")||starts(key,"shop.")))return NAV_MONEY;
  return category_for_group(p,group);
@@ -424,10 +424,18 @@ static void draw_section(const Registry*r,int p,NativeGroup*g,int active,int des
    /* Put the profile selector before the existing body sliders. */
    int body_first=!active&&p==6&&same(name,"Body shape")&&body_selector>=0&&(unsigned)body_selector<r->count;
    if(body_first)favorite_row(body_selector);
-   for(unsigned i=0;i<n&&registry_unchanged(r);i++)
+   int clean_first=!active&&p==6&&same(name,"Clean and dirty")&&stay_clean_id>=0&&(unsigned)stay_clean_id<r->count;
+   int clean_drawn=0;
+   for(unsigned i=0;i<n&&registry_unchanged(r);i++){
+      if(clean_first&&ids[i]==stay_clean_id)continue;
       if((!body_first||ids[i]!=body_selector)&&(unsigned)ids[i]<r->count&&
          (active==2?favorite_option(r,ids[i]):active==1?active_option(r,ids[i]):
-          record_destination(p,name,*(const char**)(r->start+ids[i]*0x120))==destination))favorite_row(ids[i]);
+          record_destination(p,name,*(const char**)(r->start+ids[i]*0x120))==destination)){
+         favorite_row(ids[i]);
+         if(clean_first&&same(*(const char**)(r->start+ids[i]*0x120),"pl.cleanblood")){favorite_row(stay_clean_id);clean_drawn=1;}
+      }
+   }
+   if(clean_first&&!clean_drawn&&registry_unchanged(r))favorite_row(stay_clean_id);
    if(showcards&&registry_unchanged(r))draw_cards(r,g,1);
  }
  end_group();pop_id();pop_id();
@@ -449,6 +457,74 @@ static void render_activated(int mode) {
  }
  if(!shown)native_heading(localize(mode==2?"Star options to add them here":"No active or modified settings"),0,0);
  if(mode==2&&favorites_dirty)native_heading("Favorites could not be saved to disk",0,0);
+}
+/* Private layout scope inside ONE already open native card. The native
+   AllocateWidget reads base + indentation, width - indentation and a
+   vertical cursor. Do not put the outer group itself in the native
+   automatic column balancer (that would split the card into two boxes).
+   These five window offsets are the same as AllocateWidget, BeginGroup
+   and EndColumns in the exact supported original binary. */
+typedef struct {
+ u8 *ctx,*window;
+ float base,width,cursor,top,left_end,step,half_width,next_width;
+} GarageColumns;
+static int garage_columns_begin(GarageColumns*c){
+ c->window=0;
+ u8*ctx=gui_context;
+ if(!ctx||rd(ctx,0x20c50))return 0;
+ u8*w=ptr(ctx,0x1fa90);
+ if(!w)return 0;
+ float base=*(float*)(w+0x2c8),width=*(float*)(w+0x2cc);
+ float cursor=*(float*)(w+0x2d4),top=*(float*)(w+0x2d8);
+ float indent=*(float*)(ctx+0x20c4c),next=*(float*)(ctx+0x20c48);
+ float avail=width-indent;
+ if(!(avail>=650.f&&avail<=32768.f&&indent>=0.f&&indent<128.f&&
+      base>-32768.f&&base<32768.f&&cursor>-32768.f&&cursor<32768.f&&
+      top>-32768.f&&top<32768.f))return 0;
+ u8*style=native_style();float gap=style?*(float*)(style+0x208):12.f;
+ if(!(gap>=6.f&&gap<=32.f))gap=12.f;
+ float content=(avail-gap)*.5f;
+ *c=(GarageColumns){ctx,w,base,width,cursor,top,top,content+gap,content+indent,next};
+ *(float*)(w+0x2cc)=c->half_width;
+ *(float*)(w+0x2d4)=base;
+ *(float*)(ctx+0x20c48)=0.f;
+ w[0x2ec]=0;
+ return 1;
+}
+static int garage_columns_current(const GarageColumns*c){
+ return c->window&&gui_context==c->ctx&&ptr(c->ctx,0x1fa90)==c->window;
+}
+static int garage_columns_right(GarageColumns*c){
+ if(!garage_columns_current(c))return 0;
+ u8*w=c->window;
+ float y=*(float*)(w+0x2d8);
+ c->left_end=y>=c->top?y:c->top;
+ *(float*)(w+0x2c8)=*(float*)(w+0x2d4)=c->base+c->step;
+ *(float*)(w+0x2cc)=c->half_width;
+ *(float*)(w+0x2d8)=c->top;
+ *(float*)(c->ctx+0x20c48)=0.f;
+ w[0x2ec]=0;
+ return 1;
+}
+static void garage_columns_end(GarageColumns*c){
+ if(!garage_columns_current(c))return;
+ u8*w=c->window;
+ float right=*(float*)(w+0x2d8);
+ *(float*)(w+0x2c8)=c->base;
+ *(float*)(w+0x2cc)=c->width;
+ *(float*)(w+0x2d4)=c->cursor;
+ *(float*)(w+0x2d8)=right>c->left_end?right:c->left_end;
+ *(float*)(c->ctx+0x20c48)=c->next_width;
+ w[0x2ec]=0;
+ c->window=0;
+}
+static void garage_option(const Registry*r,const char*key){
+ if(!registry_unchanged(r))return;
+ int id=lookup(key);
+ if(registry_unchanged(r)&&(unsigned)id<r->count){
+   const u8 *row=r->start+id*0x120;
+   if(*(const int*)(row+8)==8&&same(*(const char*const*)row,key))favorite_row(id);
+ }
 }
 /* Use the exact four stock registration keys and native bound IDs instead
    of finding a visible group by its translated name or cached category. */
@@ -478,20 +554,24 @@ static void render_saved_page(void){
    return;
  }
  const char*name="Saved vehicle garage";
- int wide=native_width()>=650.f;
- if(wide)start_columns();
+ /* The one full-width header and border remain native. Split its
+    content only, then merge at the taller column before the border/list. */
  push_id(0x7500+8);push_string_id(name);
  if(begin_group(8,name,name)&&registry_unchanged(&r)){
+   GarageColumns cols;
+   int wide=garage_columns_begin(&cols);
+   garage_emblem_scope=1;
    saved_card_scope=1;garage_card100();saved_card_scope=0;
-   if(!wide)for(int i=1;i<4&&registry_unchanged(&r);i++)favorite_row(ids[i]);
+   garage_option(&r,"plus.garage.clone.nearest");
+   garage_option(&r,"plus.garage.save.nearest");
+   if(!wide||garage_columns_right(&cols)){
+     garage_option(&r,"plus.garage.rename");
+     for(int i=1;i<4&&registry_unchanged(&r);i++)favorite_row(ids[i]);
+   }
+   garage_emblem_scope=0;
+   if(wide)garage_columns_end(&cols);
  }
  end_group();pop_id();pop_id();
- if(wide){
-   const char*actions="Save, spawn & delete";
-   push_id(0x7500+8);push_string_id(actions);
-   if(begin_group(8,actions,actions))for(int i=1;i<4&&registry_unchanged(&r);i++)favorite_row(ids[i]);
-   end_group();pop_id();pop_id();native_columns_end();
- }
  if(registry_unchanged(&r))garage_list_draw();else garage_list_cancel();
 }
 void render_selected_page(int p) {
@@ -542,7 +622,30 @@ extern void native_fill(void*,const float*,const float*,u32,float,int);
 u8 root_resize_scope,vertical_drag;
 const float resize_minimum=280.0f,resize_content_minimum=180.0f,resize_margin=8.0f;
 static u8*root_resize_window;
+/* Replace only the visible root title; the original window name is still
+   passed to Begin and hashed by the native UI, preserving its window ID.
+   Keep native title hover timing and hitbox via the existing tooltip setter. */
+extern const char native_title[];
+extern void text_dispatch(void*,void*,const float*,u32,void*,void*);
+const char enhanced_title[]="Plus Enhanced";
+const char enhanced_credit[]="Made by Travers. Enhanced by Bigdaddy2142";
+__attribute__((section(".bodytext")))
+void root_title_draw(void*a,void*b,const float*xy,u32 rgba,void*c,void*d){
+ if(root_resize_scope&&c==(const void*)native_title){
+   float sz[2]={0,0},next[2];
+   measure_text(b,sz,native_title,0);
+   text_dispatch(a,b,xy,rgba,c,d);
+   plus_emblem_draw(a,xy[0]+sz[0]+12.0f,xy[1]+sz[1]*0.5f);
+   next[0]=xy[0]+sz[0]+24.0f;next[1]=xy[1];
+   text_dispatch(a,b,next,rgba,(void*)enhanced_title,
+                 (void*)(enhanced_title+sizeof(enhanced_title)-1));
+   return;
+ }
+ text_dispatch(a,b,xy,rgba,c,d);
+}
 u8 root_begin_hook(const char*name,u8*open) {
+ /* Reapply after the original shell has initialized native styles. */
+ vice_theme_apply(gui_context);
  root_resize_scope=1;
  u8 result=native_begin(name,open);
  root_resize_scope=0;

@@ -280,9 +280,9 @@ static void favoritestest(void){
 static void emblemtest(void){
  int(W*match)(const char*)=(void*)(extra+ADD_plus_emblem_key);
  for(int i=0;i<rows;i++)assert(match(keys[i]));
- const char*stock[]={"pl.money.set","cheat.notaint","wesp.loot.dist","veh.repair","esp.enabled","addon.blip.on.extra","plus.knives","theme.textshadowx","",0};
- for(int i=0;i<10;i++)assert(!match(stock[i]));
- assert(rows==61);
+ const char*stock[]={"pl.money.set","cheat.notaint","wesp.loot.dist","veh.ejectnear","veh.repair","esp.enabled","addon.blip.on.extra","plus.knives","theme.textshadowx","",0};
+ for(unsigned i=0;i<sizeof stock/sizeof stock[0];i++)assert(!match(stock[i]));
+ assert(rows==66);
  int before_lines=emblem_lines,before_diamonds=emblem_diamonds;
  // Stock row: a favorite star only, no brand mark or extra indentation.
  stub(0x2c73d0,starrow);
@@ -304,7 +304,7 @@ static void emblemtest(void){
  label_test=0;putptr(records,old);tagged_row=0;stub(0x2c73d0,actualrow);
  stub(0x2ee18d,textbody);
  puts("PASS actual label boundary: native basic and extended text with reset X corrected to after star/Plus; actual label Y controls icon alignment; right-side values unchanged.");
- puts("PASS Plus provenance: all 61 registered keys match; unrelated and similarly named native keys excluded; actual original rectangle allocator confirms leading space (including nonzero native indentation), right edge unchanged, vertical centering at different row heights, one icon per row, clipped rows ignored, and row origin/width/cursor restored.");
+ puts("PASS Plus provenance: all 66 registered keys match; unrelated and similarly named native keys excluded; actual original rectangle allocator confirms leading space (including nonzero native indentation), right edge unchanged, vertical centering at different row heights, one icon per row, clipped rows ignored, and row origin/width/cursor restored.");
 }
 
 static void moneytest(void){

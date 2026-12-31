@@ -69,7 +69,33 @@ void register_cheats_default(Row *r,int count){
 #include "screenshot_ui.c"
 /* Frame-scoped input capture is registered independently of the garage. */
 static int capture_id=-1;
-static void capture_tick(void);
+volatile u8 capture_setting=1;
+extern volatile u8 native_menu_open;
+extern volatile u32 native_input_teardown;
+extern void (*mouse_sink_sync)(volatile u8*,volatile u8*,volatile u32*);
+extern u8 native_window_filter(u32,void*);
+extern u32 (*native_raw_input_data)(void*,u32,void*,u32*,u32);
+__attribute__((section(".bodytext")))
+static void capture_refresh(void){
+ if(capture_id>=0)capture_setting=!!get_bool(capture_id);
+ if(mouse_sink_sync)mouse_sink_sync(&native_menu_open,&capture_setting,&native_input_teardown);
+}
+/* Called after Travers passes the message to the GUI. Block ONLY physical
+   mouse messages from reaching the game; stock keyboard/controller policy
+   and DefWindowProc RAWINPUT cleanup remain untouched. No global hooks. */
+__attribute__((section(".bodytext")))
+u8 capture_window_filter(u32 msg,void* data){
+ if(native_menu_open&&capture_setting){
+   if(msg>=0x200&&msg<=0x20e)return 1;
+   if(msg==0xff&&native_raw_input_data){
+     u64 header[3]={0};u32 bytes=24;
+     if(native_raw_input_data(data,0x10000005u,header,&bytes,24)==24&&
+        (u32)header[0]==0)return 1;
+   }
+ }
+ return native_window_filter(msg,data);
+}
+#include "plus_features.c"
 #include "item_refill.c"
 #include "body_shape.c"
 #include "mapblips_safe.c"
@@ -89,10 +115,11 @@ void register_plus2(void) {
  r.choices=positions;r.choice_count=9;r.flags=0x20;
  register_rows(&r,1);
  register_refills();
+ feature_register();
  register_body();
  add_row("plus.garage.inside",8,"Saved vehicle garage","Spawn Inside",0,0,0,1,0,"Enter the driver seat after the selected saved vehicle is restored. Off leaves you outside.");
  screenshot_register();
- add_row("plus.input.capture",15,"Input","Capture mouse input",0,1,0,1,0,"Keep the game camera still while the trainer menu is open. Saved with your trainer settings; turn Off to allow normal camera look.");
+ add_row("plus.input.capture",15,"Input","Capture mouse input",0,1,0,1,0,"Capture the physical mouse while the menu is open, without disabling controller look. Saved with trainer settings. Off removes the Plus capture layer.");
 }
 static void availability(int status) {
  if(bounce_status==status)return;
@@ -103,8 +130,9 @@ static void availability(int status) {
 }
 void bind_plus2(void) {
  bind_refills();
+ feature_bind();
  screenshot_bind();
- capture_id=lookup("plus.input.capture");if(capture_id>=0)set_avail(capture_id,1,0);
+ capture_id=lookup("plus.input.capture");if(capture_id>=0)set_avail(capture_id,1,0);capture_refresh();
  bind_body();
  garage_bind_inside();
  bind_world_sections();
@@ -239,7 +267,7 @@ extern void garage_list_cancel(void);
 void menu_hook(u8 *open){
  if(!open||!*open)garage_list_cancel();
  u8 *ctx=gui_context;
- if(!open||!*open||!ctx||rd(ctx,0x1fa88)>16){native_menu(open);if(!open||!*open)anchor_last=-1;return;}
+ if(!open||!*open||!ctx||rd(ctx,0x1fa88)>16){native_menu(open);capture_refresh();if(!open||!*open)anchor_last=-1;return;}
  Snapshot before[19];unsigned count=rd(ctx,0x1fa88);
  unsigned pct=percent(opacity_id,100,25,100);
  if(pct<100) {
@@ -252,7 +280,10 @@ void menu_hook(u8 *open){
  }
  span_count=0;skip_alpha=0;menu_thread=thread_id();menu_active=1;
  shadow_active=shadow_id>=0&&get_bool(shadow_id);
+ ViceThemeFrame theme;theme_begin(&theme,ctx);
  native_menu(open);
+ theme_end(&theme,gui_context);
+ capture_refresh();
  shadow_active=0;menu_active=0;
  if(pct==100||skip_alpha||gui_context!=ctx||rd(ctx,0x1fa88)>16)return;
  for(unsigned i=0;i<rd(ctx,0x1fa88);i++) {

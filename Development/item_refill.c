@@ -257,7 +257,8 @@ static void top_up(RefillSlot*s,u32 hash,int64_t count,u32 now){
 }
 void inventory_tick_hook(void){
  native_inventory_tick();
- capture_tick();screenshot_tick();
+ stay_clean_tick();
+ screenshot_tick();
  int p=parachute_id>=0&&get_bool(parachute_id);
  if(!p){reset_refills();return;}
  if(!inventory_ready||inventory_fault){reset_refills();return;}

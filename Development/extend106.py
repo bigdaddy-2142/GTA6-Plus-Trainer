@@ -9,7 +9,7 @@ from rebase_scan import PE
 new=PE(sys.argv[1]);import hashlib;assert hashlib.sha256(new.b).hexdigest()=='d783c524e23d2a2e47be58b54e0463ddc371026839c6f43e09e202280d8ce5a7'
 # Exact key manifest for the Plus-only option mark: verify no vanilla key string.
 emblem_keys=re.findall(r'^ "([^"]+)\\0"$', P.Path('plus_emblem.c').read_text(), re.M)
-assert len(emblem_keys)==61 and len(set(emblem_keys))==61
+assert len(emblem_keys)==66 and len(set(emblem_keys))==66
 assert all((k.encode()+b'\x00') not in new.mem for k in emblem_keys)
 # Verify each named melee weapon spec against the native catalog record, not ammo.
 knife_rows={0x1155f80:"fillet",0x11560e0:"switchblade",0x1156140:"combat",0x1156230:"default",
@@ -50,11 +50,15 @@ for r,h,label in (
  (0x128aba0,0x138dff3f,"Roof paint"),(0x128ada0,0x2d2757fb,"Trim 1 paint")):
  actual,ptr=S.unpack_from('<I4xQ',new.mem,r)
  assert actual==h and new.cstr(ptr-new.base)==label
+assert new.cstr(0x10e7da0)=='pl.cleanblood' and new.cstr(0x743928)=='veh.ejectnear'
+assert new.cstr(0x6f4b60)=='player_jason' and new.cstr(0x6f4b70)=='player_lucia'
+roles=S.unpack_from('<28Q',new.mem,0x1125d10)
+assert roles==(0,32,16,260,48,64,80,372,96,112,292,308,324,128,356,420,340,436,452,144,160,388,488,404,176,276,192,208)
 NX=new.size
 assert NX==0x2797000
 p=bytearray(P.Path('payload.bin').read_bytes())
 GARRAY=0x52000
-EXT100=0x72000
+EXT100=0x7c000
 p.extend(bytes(EXT100-len(p)))
 j=json.loads(P.Path('migration.json').read_text())
 assert j['version']=='1.0.6' and 'plus2' not in j
@@ -84,8 +88,8 @@ for l in src:
   event=None
   if t.startswith('pushq'):
    r=t.split('%')[1];assert r in reg;event=(0,reg[r])
-  elif t.startswith('subq') and '%rsp' in t:
-   n=int(t.split('$')[1].split(',')[0]);assert n%8==0 and n<4096;event=(1,n)
+  elif (t.startswith('subq') or t.startswith('addq	$-')) and '%rsp' in t:
+   n=int(t.split('$')[1].split(',')[0]);n=-n if t.startswith('addq') else n;assert 0<n<4096 and n%8==0;event=(1,n)
   elif (m:=re.fullmatch(r'movaps\s+%xmm(\d+),\s*(\d+)\(%rsp\)',t)):
    r,off=map(int,m.groups());assert 6<=r<=15 and off%16==0;event=(8,r,off)
   if event:
@@ -99,7 +103,7 @@ for l in src:
 P.Path('plus_ui_uw.s').write_text('\n'.join(asm)+'\n')
 symnative={
  'register_rows':0x263760,'lookup':0x2cc290,'set_avail':0x2d86d0,'get_value':0x2da1c0,'get_bool':0x2d09d0,
- 'native_menu':0x2c1200,'native_tabs':0x318080,'native_text_body':0x2ee18d,
+ 'native_theme_combo':0x3056f0,'native_menu':0x2c1200,'native_tabs':0x318080,'native_text_body':0x2ee18d,
  'native_position':0x2e86c0,'native_size':0x2e86f0,'gui_context':0x1b9f890,
  'game_loading':0x229f2ac,'game_status':0x229f15c,'game_ready_a':0x229f06a,'game_ready_b':0x229f06c,
  'game_blocked':0x20b070,'game_player':0x19c9b0,'game_state':0x4211c0,
@@ -115,7 +119,7 @@ symnative={
  'build_cards':0x2cb610,'build_groups':0x2cbae0,'end_group':0x309b10,'begin_group':0x2b7190,
  'registry_begin':0x1b919d0,'registry_end':0x1b919d8,'registry_values':0x1b97490,
  'registry_generation':0x1499e28,'native_groups':0x1b919f0,
- 'native_begin':0x2deee0,'native_avail_height':0x2e54a0,'native_finish_layout':0x30a170,
+ 'native_title':0x712454,'native_begin':0x2deee0,'native_avail_height':0x2e54a0,'native_finish_layout':0x30a170,
    'native_behavior':0x2e1880,'native_rect':0x2e60a0,'native_rect_visible':0x2e6040,
  'world_marker_factor':NX+0x51a00,'world_text_factor':NX+0x51a04,
  'native_world_first':0x62e950,'native_world_inventory':0x62cd10,
@@ -144,14 +148,16 @@ symnative={
  'native_scroll_begin':0x2e0a70,'native_scroll_end':0x2e33e0,'native_clip':0x2ef020,
  'native_garage_card':0x1aeee0,'native_record_visible':0x2a8980,'native_garage_ids':0x1983d40,
  'native_garage_write':0x1b9820,'native_garage_read':0x1b02a0,
- 'native_garage_slots':NX+GARRAY,'native_garage_lock':0x1983ac8,
-  'garage_json_sync':NX+0x20028,'screenshot_poll':NX+0x20030,
+ 'native_garage_slots':NX+GARRAY,
+ 'feature_pool':0x19d000,'feature_pool_valid':0x19cf70,'feature_pool_at':0x19cf20,'feature_position':0x19dcb0,'feature_entity_kind':0x19bbc0,
+ 'native_garage_save':0x1ad480,'native_garage_lock':0x1983ac8,
+  'garage_json_sync':NX+0x20028,'screenshot_poll':NX+0x20030,'mouse_sink_sync':NX+0x20038,
  'garage_generation':0x1983b30,'garage_dirty':0x1983b50,'garage_ready':0x1983b58,
  'garage_save_request':0x1983a40,'garage_spawn_request':0x1983a44,'garage_delete_request':0x1983a48,
  'garage_request_write':0x1ad1a0,'native_garage_name_input':0x30f260,
  'garage_edit_name':0x1983ad0,'garage_submit_name':0x1983b00,
  'garage_get_slot':0x2cd3e0,'native_garage_tick':0x1b7d30,'native_garage_spawn':0x1adf10,
- 'native_menu_open':0x1997ad0,'native_game_context_ready':0x2a1380,'garage_ctx_result_handle':0x2a16a0,
+ 'native_menu_open':0x1997ad0,'native_input_teardown':0x1997bbc,'native_raw_capture':0x1997eeb,'native_raw_input_data':0x6ba618,'native_window_filter':0x212be0,'native_game_context_ready':0x2a1380,'garage_ctx_result_handle':0x2a16a0,
  'garage_slot_names':NX+0x6f000,'garage_slot_choices':NX+0x70900,
  'garage_number_names':NX+0x70d00,'garage_number_choices':NX+0x71100,
  'garage_spawn_state':0x1983b5c,'garage_spawn_tag':0x1983b60,'garage_spawn_guid':0x1983b64,'garage_spawn_target':0x1983b68,'garage_notice':0x1b9530,
@@ -168,9 +174,11 @@ symnative={
 P.Path('plus_ui.ld').write_text('\n'.join(f'{k} = 0x{v:x};' for k,v in symnative.items())+f'''
 SECTIONS {{
  . = 0x{NX+0x11000:x};
- .text : {{ *(.text*) *(.rodata) *(.rodata.cst*) }}
+ .text : {{ *(.text*) }}
  . = 0x{NX+0x4a000:x};
- .bodytext : {{ *(.bodytext*) *(.rodata.str*) }}
+ .bodytext : {{ *(.bodytext*) }}
+ . = 0x{NX+0x72000:x};
+ .featuretext : {{ *(.featuretext*) *(.rodata) *(.rodata.cst*) *(.rodata.str*) }}
  . = 0x{NX+0xa200:x};
  .data : {{ *(.data*) *(.bss*) *(COMMON) BYTE(0) }}
  /DISCARD/ : {{ *(*) }}
@@ -180,7 +188,7 @@ run('as','--64','-o','plus_ui.o','plus_ui_uw.s')
 run('as','--64','-o','text_impl.o','text_impl.s')
 run('ld','--emit-relocs','-T','plus_ui.ld','-o','plus_ui.elf','plus_ui.o','text_impl.o')
 sy={l.split()[-1]:int(l.split()[0],16) for l in out('nm','-n','plus_ui.elf').splitlines() if len(l.split())==3}
-for name,lo,hi in [('text',0x11000,0x20000),('data',0xa200,0xc000),('bodytext',0x4a000,0x50000)]:
+for name,lo,hi in [('text',0x11000,0x20000),('data',0xa200,0xc000),('bodytext',0x4a000,0x50000),('featuretext',0x72000,0x7c000)]:
  run('objcopy','-O','binary','-j','.'+name,'plus_ui.elf',name+'.add')
  b=P.Path(name+'.add').read_bytes();assert lo+len(b)<=hi
  empty(lo,b)
@@ -189,7 +197,7 @@ for l in out('readelf','-rW','plus_ui.elf').splitlines():
  if (m:=re.match(r'^([0-9a-f]+)\s+\S+\s+(R_X86_64_\w+)\s+([0-9a-f]+)\s+',l)):
   at=int(m[1],16);typ=m[2];target=int(m[3],16)
   assert typ in ('R_X86_64_PC32','R_X86_64_PLT32'),l
-  assert NX+0x11000<=at<NX+0x20000 or NX+0x4a000<=at<NX+0x50000,l
+  assert NX+0x11000<=at<NX+0x20000 or NX+0x4a000<=at<NX+0x50000 or NX+0x72000<=at<NX+0x7c000,l
   if target<NX:af.append((at-NX,-1))
 # MapBlips safe default migration: replace only the legacy registration/binding calls.
 # The native registry receives new keys so saved unrestricted settings cannot leak across.
@@ -303,7 +311,7 @@ redirect(0x3184be,0x2ee180,'nav_text')
 redirect(0x31866a,0x2ee180,'nav_text')
 # Expand only validated garage accesses. Native INI read/write retain their
 # 16-record stack buffers and bounds. The expanded array is separate RW memory.
-for r in (0x1ad2b7,0x1adddd,0x1ae055,0x1ae3b3,0x1af481,0x1b17cd,0x1b9930):
+for r in (0x1ad2b7,0x1ae055,0x1ae3b3,0x1af481,0x1b17cd,0x1b9930):
  e=bytes(new.read(r,7))
  assert e[1]==0x8d and r+7+S.unpack_from('<i',e,3)[0]==0x1467470
  patch.append((r,e,e[:3]+i32(NX+GARRAY-r-7)));nf.append((r+3,1))
@@ -311,9 +319,19 @@ r=0x1b2b66;e=bytes.fromhex('0fb6b43270744601');assert new.read(r,8)==e
 patch.append((r,e,e[:4]+i32(NX+GARRAY)));nf.append((r+4,1))
 for r,e in ((0x1ad249,'83ff0f'),(0x1ad4ac,'4183ff0f'),(0x1adf3b,'83ff0f'),(0x1b2379,'83f80f')):
  e=bytes.fromhex(e);assert new.read(r,len(e))==e
- patch.append((r,e,e[:-1]+bytes([99])))
+ patch.append((r,e,e[:-1]+bytes([100 if r in (0x1ad4ac,0x1adf3b) else 99])))
 r=0x1b2353;e=bytes.fromhex('c74424280f000000');assert new.read(r,8)==e
 patch.append((r,e,e[:4]+bytes([99,0,0,0])))
+# Slot 100 is transient; not exposed by the slot selector, list, JSON or native INI.
+assert GARRAY+101*0x498<=0x6f000
+r=0x1addd0;e=bytes.fromhex('488d0df15c7d01ff153bc45000488d058c962b0141b809000000')
+assert new.read(r,len(e))==e
+d=bytes.fromhex('488d4c2460')+b'\xe8'+i32(sy['feature_commit_record']-r-10)+bytes.fromhex('4885c0')
+d+=b'\x0f\x84'+i32(0x1ad5ca-(r+len(d)+6))+bytes.fromhex('41b809000000')
+assert len(d)<=len(e)
+patch.append((r,e,d+b'\x90'*(len(e)-len(d))));nf.append((r+6,1))
+# Protect occupants before the native all-occupants exit call.
+redirect(0x2bab4e,0x3056f0,'feature_theme_combo')
 redirect(0x1b4d29,0x263760,'garage_register_rows')
 redirect(0x1acf4a,0x1adf10,'garage_spawn_hook')
 redirect(0x1acf60,0x1b7d30,'garage_tick_hook')
@@ -376,6 +394,22 @@ r=0x2c1694;e=bytes.fromhex('803d0f5e8d0100');assert new.read(r,len(e))==e
 patch.append((r,e,b'\xe9'+i32(0x2c16d6-r-5)+b'\x90'*2))
 # Root-specific mouse resize behavior; native child windows retain their own corner handling.
 redirect(0x2c185c,0x2deee0,'root_begin_hook')
+# Branding: leave the native Begin title and original author metadata intact.
+# Only replace the root's credit pointer at its native hover setter and
+# the native title-bar draw call (scope-guarded for non-root windows).
+assert new.cstr(0x712454)=='GTA VI' and new.cstr(0x10f7fa8)=='Made by Travers'
+r=0x2c1846;e=bytes.fromhex('488b0deb851d01')
+assert bytes(new.read(r,len(e)))==e
+assert r+7+S.unpack_from('<i',e,3)[0]==0x1499e38
+patch.append((r,e,b'\x48\x8d\x0d'+i32(sy['enhanced_credit']-r-7)));nf.append((r+3,1))
+redirect(0x2e0439,0x2ee180,'root_title_draw')
+# Native WndProc has already given GUI its message at this call site.
+# Extend its own capture filter, without replacing a window proc or keyboard hook.
+redirect(0x20be11,0x212be0,'capture_window_filter')
+for r,e in ((0x202354,'0fb60d905b7901'),(0x202406,'0fb60dde5a7901')):
+ e=bytes.fromhex(e);assert new.read(r,len(e))==e
+ patch.append((r,e,b'\xe8'+i32(sy['raw_capture_gate']-r-5)+b'\x90'*2))
+ nf.append((r+1,1))
 redirect(0x2c1eb1,0x2e54a0,'content_height_hook')
 redirect(0x2c208d,0x30a170,'finish_layout_hook')
 for r,e,fn in [
@@ -420,7 +454,7 @@ header+='};\ntypedef struct { unsigned off; int sign; } fixup_t;\n'
 for name,items in [('native_fix',nf),('addon_fix',af)]:header+='static const fixup_t '+name+'[]={'+','.join('{0x%x,%d}'%x for x in sorted(set(items)))+'};\n'
 P.Path('patches.h').write_text(header)
 P.Path('payload.bin').write_bytes(p)
-j.update(plus2=True,plus3=True,patches=[[hex(r),e.hex(),d.hex()] for r,e,d in patch],native_fix=nf,addon_fix=af,unwind=uw,plus2_symbols={k:hex(v-NX) for k,v in sy.items() if NX<=v<NX+0x52000})
+j.update(plus2=True,plus3=True,patches=[[hex(r),e.hex(),d.hex()] for r,e,d in patch],native_fix=nf,addon_fix=af,unwind=uw,plus2_symbols={k:hex(v-NX) for k,v in sy.items() if NX<=v<NX+EXT100})
 P.Path('migration.json').write_text(json.dumps(j,indent=2))
-P.Path('plus2_symbols.h').write_text('\n'.join('#define ADD_'+k+' '+hex(sy[k]-NX) for k in ('menu_hook','tabs_hook','text_hook','position_hook','size_hook','text_impl','toolbar_render','render_header','render_selected_page','preferred_menu_height','root_begin_hook','root_resize_scope','vertical_drag','resize_hitbox','resize_mode','resize_width','resize_height','content_height_hook','finish_layout_hook','tuning_draw','tuning_tick','nav_behavior','world_first','world_label_dynamic','world_pending_type','world_section','world_objective','category_for_group','group_visible_hook','auto_mark','auto_consume','auto_consume_cat','auto_consume_busy','auto_mask','auto_generation','world_label_text','world_grouped','world_inventory','world_poly','register_cheats_default','favorite_row','favorite_width_hook','row_rect_hook','row_label_translate','row_extended_text','inventory_tick_hook','knife_picker_hook','silent_give_toast5','silent_give_toast4','favorite_store','favorites_loaded','favorite_toggle','favorite_contains','record_destination','plus_emblem_key','plus_emblem_draw','plus_combo','body_sync_hook','body_profiles','body_profiles_ready','body_desired_read','body_selected','garage_write_hook','garage_read_hook','garage_capture','garage_restore_step','saved_card_gate','paint_catalog_rebuild','garage_card100','garage_register_rows','garage_tick_hook','garage_spawn_hook','garage_move_tick','garage_seat','garage_bind_inside','garage_list_draw','garage_list_cancel','screenshot_tick','screenshot_bind','capture_tick','garage_list_text'))+'\n')
+P.Path('plus2_symbols.h').write_text('\n'.join('#define ADD_'+k+' '+hex(sy[k]-NX) for k in ('menu_hook','tabs_hook','text_hook','position_hook','size_hook','text_impl','toolbar_render','render_header','render_selected_page','preferred_menu_height','root_begin_hook','root_resize_scope','vertical_drag','resize_hitbox','resize_mode','resize_width','resize_height','content_height_hook','finish_layout_hook','tuning_draw','tuning_tick','nav_behavior','world_first','world_label_dynamic','world_pending_type','world_section','world_objective','category_for_group','group_visible_hook','auto_mark','auto_consume','auto_consume_cat','auto_consume_busy','auto_mask','auto_generation','world_label_text','world_grouped','world_inventory','world_poly','register_cheats_default','favorite_row','favorite_width_hook','row_rect_hook','row_label_translate','row_extended_text','inventory_tick_hook','knife_picker_hook','silent_give_toast5','silent_give_toast4','favorite_store','favorites_loaded','favorite_toggle','favorite_contains','record_destination','plus_emblem_key','plus_emblem_draw','plus_combo','body_sync_hook','body_profiles','body_profiles_ready','body_desired_read','body_selected','garage_write_hook','garage_read_hook','garage_capture','garage_restore_step','saved_card_gate','paint_catalog_rebuild','garage_card100','garage_register_rows','garage_tick_hook','garage_spawn_hook','garage_move_tick','garage_seat','garage_bind_inside','garage_list_draw','garage_list_cancel','screenshot_tick','screenshot_bind','capture_setting','capture_refresh','capture_window_filter','raw_capture_gate','garage_list_text','feature_nearest','garage_rename_selected','feature_commit_record','feature_garage_tick','theme_begin','theme_end','feature_theme_combo','vice_theme_apply','stay_clean_tick'))+'\n')
 print('Extended:',len(patch),'patches,',len(af)+len(nf),'fixups,',len(uw),'unwind records')

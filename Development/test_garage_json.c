@@ -81,6 +81,19 @@ int main(void){
  assert(garage_sync(slots,&n,1));garage_loaded=0;memset(slots,0,sizeof slots);
  assert(garage_sync(slots,&n,-1)&&rd32(slots+15*GARAGE_STRIDE+0x68)==2&&rd32(slots+99*GARAGE_STRIDE+0x68)==0);
  puts("PASS cross-boundary reorder persisted, slot 100 reloaded even without legacy INI.");
+ // Rename only the persisted name field; verify both canonical binary and
+ // JSON mirror update and the remaining native snapshot stays byte-identical.
+ unsigned char *last=slots+99*GARAGE_STRIDE;
+ unsigned char prior[GARAGE_STRIDE];memcpy(prior,last,sizeof prior);
+ memset(last+1,0,48);memcpy(last+1,"Renamed slot 100",16);
+ assert(garage_sync(slots,&n,1));garage_slot_paths(99);
+ char json_path[1024];pathstr(json_path,garage_path);
+ FILE*changed=fopen(json_path,"rb");assert(changed);char contents[8192];
+ size_t bytes=fread(contents,1,sizeof contents-1,changed);fclose(changed);contents[bytes]=0;
+ assert(strstr(contents,"\"name\": \"Renamed slot 100\""));
+ garage_loaded=0;memset(slots,0,sizeof slots);assert(garage_sync(slots,&n,-1));
+ assert(last[0]==prior[0]&&!strcmp((char*)last+1,"Renamed slot 100")&&!memcmp(last+49,prior+49,GARAGE_STRIDE-49));
+ puts("PASS renamed slot 100 persists across restart in canonical binary and JSON, other bytes unchanged.");
  puts("PASS invalid count refused, deleted slot removed, startup preserves orphan backup.");
  char corrupt_path[1024];pathstr(corrupt_path,garage_bin);
  FILE*bad=fopen(corrupt_path,"r+b");assert(bad&&fseek(bad,100,SEEK_SET)==0);int oldbyte=fgetc(bad);assert(oldbyte>=0);assert(fseek(bad,100,SEEK_SET)==0&&fputc(oldbyte^0x80,bad)>=0);fclose(bad);

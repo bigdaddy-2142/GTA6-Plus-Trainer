@@ -77,7 +77,12 @@ float favorite_width_hook(void){
  Registry r=snapshot_registry();u64 h=favorite_key(&r,favorite_id);
  if(!h||!record_usable(&r,favorite_id))return width;
  const char*key=*(const char**)(r.start+favorite_id*0x120);
- favorite_inset=row_icons_begin(width,h,plus_emblem_key(key));
+ /* Explicit garage branding exception: the three Travers actions are
+    badged only inside the Plus Saved vehicle garage card. Other native
+    rows (including Force Everyone Out) retain their original provenance. */
+ int plus=plus_emblem_key(key)||(garage_emblem_scope&&
+   (same(key,"gar.save.now")||same(key,"gar.save.spawn")||same(key,"gar.save.delete")));
+ favorite_inset=row_icons_begin(width,h,plus);
  return favorite_inset?width-icon_scope.inset:width;
 }
 void favorite_row(int id){

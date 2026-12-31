@@ -3,6 +3,7 @@ lookup = 0x2cc290;
 set_avail = 0x2d86d0;
 get_value = 0x2da1c0;
 get_bool = 0x2d09d0;
+native_theme_combo = 0x3056f0;
 native_menu = 0x2c1200;
 native_tabs = 0x318080;
 native_text_body = 0x2ee18d;
@@ -62,6 +63,7 @@ registry_end = 0x1b919d8;
 registry_values = 0x1b97490;
 registry_generation = 0x1499e28;
 native_groups = 0x1b919f0;
+native_title = 0x712454;
 native_begin = 0x2deee0;
 native_avail_height = 0x2e54a0;
 native_finish_layout = 0x30a170;
@@ -145,9 +147,16 @@ native_garage_ids = 0x1983d40;
 native_garage_write = 0x1b9820;
 native_garage_read = 0x1b02a0;
 native_garage_slots = 0x27e9000;
+feature_pool = 0x19d000;
+feature_pool_valid = 0x19cf70;
+feature_pool_at = 0x19cf20;
+feature_position = 0x19dcb0;
+feature_entity_kind = 0x19bbc0;
+native_garage_save = 0x1ad480;
 native_garage_lock = 0x1983ac8;
 garage_json_sync = 0x27b7028;
 screenshot_poll = 0x27b7030;
+mouse_sink_sync = 0x27b7038;
 garage_generation = 0x1983b30;
 garage_dirty = 0x1983b50;
 garage_ready = 0x1983b58;
@@ -162,6 +171,10 @@ garage_get_slot = 0x2cd3e0;
 native_garage_tick = 0x1b7d30;
 native_garage_spawn = 0x1adf10;
 native_menu_open = 0x1997ad0;
+native_input_teardown = 0x1997bbc;
+native_raw_capture = 0x1997eeb;
+native_raw_input_data = 0x6ba618;
+native_window_filter = 0x212be0;
 native_game_context_ready = 0x2a1380;
 garage_ctx_result_handle = 0x2a16a0;
 garage_slot_names = 0x2806000;
@@ -208,9 +221,11 @@ resize_width_skip = 0x2df9d3;
 resize_height_resume = 0x2df9e0;
 SECTIONS {
  . = 0x27a8000;
- .text : { *(.text*) *(.rodata) *(.rodata.cst*) }
+ .text : { *(.text*) }
  . = 0x27e1000;
- .bodytext : { *(.bodytext*) *(.rodata.str*) }
+ .bodytext : { *(.bodytext*) }
+ . = 0x2809000;
+ .featuretext : { *(.featuretext*) *(.rodata) *(.rodata.cst*) *(.rodata.str*) }
  . = 0x27a1200;
  .data : { *(.data*) *(.bss*) *(COMMON) BYTE(0) }
  /DISCARD/ : { *(*) }

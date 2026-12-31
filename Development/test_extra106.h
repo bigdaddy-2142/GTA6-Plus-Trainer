@@ -77,7 +77,7 @@ static void cheattest(void){
 }
 extern void run_auto_mark(void*,void*,int,int*,int);
 static int manual_click;
-static unsigned char W manual_mock(int id){assert(id==123);return manual_click;}
+static unsigned char W manual_mock(int id){if(id!=123){assert(id>=0&&id<rows);return 0;}return manual_click;}
 static void autotest(void){
  unsigned char slot[0xa8]={0};int list[]={-1,99};int cat=2;
  stub(0x2cc410,manual_mock);

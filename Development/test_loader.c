@@ -71,6 +71,7 @@ static int locked;static void W lock_store(void*p){assert(!locked);locked=1;}sta
 static H W getmodulew(const uint16_t*n){
  if(ends(n,"MapBlips.asi"))return mode==6?(H)10:0;
  if(ends(n,"ntdll.dll"))return (H)12;
+ if(ends(n,"user32.dll"))return (H)14;
  assert(ends(n,"GTA6.asi")||ends(n,"GTA6.dll"));
  return mode==9?m:0;
 }
@@ -134,7 +135,80 @@ static int W vp(void*a,size_t size,unsigned protect,unsigned*old){
 static int W flush(H h,const void*a,size_t n){return 1;}
 static unsigned char W addtable(void*a,unsigned n,uint64_t b){assert(a==extra+UNWIND_OFFSET&&n==UNWIND_COUNT&&b==(uintptr_t)extra);unwinds++;uint32_t*v=a;for(unsigned i=0;i<n;i++){assert(v[i*3]<v[i*3+1]&&v[i*3+2]<EXT_SIZE);if(i)assert(v[i*3]>v[i*3-3]);}return 1;}
 static unsigned char W deltable(void*a){unwinds--;return 1;}
+/* Mock the launcher's independent message-only raw mouse sink. The genuine
+   relocated Plus callback is executed through the ASI and native menu hook. */
+typedef intptr_t(W*SinkProcMock)(H,uint32_t,uintptr_t,intptr_t);
+typedef struct {uint16_t page,use;uint32_t flags;H hwnd;} MockRawDevice;
+static int sink_case, sink_install_calls, sink_forward_calls, sink_default_calls, sink_raw_error;
+static uint32_t sink_raw_type;
+static H sink_window=(H)0x220;
+static SinkProcMock sink_installed;
+typedef intptr_t(W*SinkHookMock)(int,uintptr_t,intptr_t);
+typedef struct {H hwnd;uint32_t msg,pad;uintptr_t wp;intptr_t lp;uint32_t time;int32_t x,y;uint32_t extra;} MockMouseMsg;
+static SinkHookMock sink_thread_proc;
+static int sink_hook_installs,sink_hook_chain,sink_hook_uninstalls;
+static H W sink_set_hook(int id,SinkHookMock proc,H module,uint32_t tid){
+ assert(id==3&&proc&&!module&&tid==77);
+ if(sink_case!=6)return 0;
+ assert(!sink_thread_proc);sink_thread_proc=proc;sink_hook_installs++;return (H)0x556;
+}
+static int W sink_unhook(H hook){assert(hook==(H)0x556);sink_thread_proc=0;sink_hook_uninstalls++;return 1;}
+static intptr_t W sink_next(H hook,int code,uintptr_t w,intptr_t l){assert(!hook);sink_hook_chain++;return 0x9876;}
+static intptr_t W sink_orig(H h,uint32_t msg,uintptr_t w,intptr_t l){
+ assert(h==sink_window);sink_forward_calls++;return 0x1234;
+}
+static unsigned W sink_registered(MockRawDevice*r,unsigned*n,unsigned sz){
+ assert(sz==sizeof(MockRawDevice)&&*n>=2);
+ if(!sink_case){*n=0;return 0;}
+ r[0]=(MockRawDevice){1,6,0x100,(H)0x330}; // keyboard never eligible
+ r[1]=(MockRawDevice){1,2,sink_case==5?0x1000:0x100,sink_window};
+ *n=2;return 2;
+}
+static unsigned W sink_pid(H h,unsigned*p){assert(h==sink_window);*p=sink_case==2?2:1;return 77;}
+static int W sink_class(H h,uint16_t*name,int n){
+ assert(h==sink_window&&n>=32);
+ const char *cls=sink_case==1?"OtherProgramRawMouse":sink_case==5?"LarpRawMouseSink":"VodkaRawMouseInput";
+ for(int i=0;i<=strlen(cls);i++)name[i]=cls[i];return strlen(cls);
+}
+static H W sink_find(H parent,H after,const uint16_t*cls,const uint16_t*title){
+ assert(parent==(H)-3&&!title&&cls);
+ return sink_case==3||after?0:sink_window;
+}
+static intptr_t W sink_get_proc(H h,int which){assert(h==sink_window&&which==-4);return (intptr_t)(sink_installed?sink_installed:sink_orig);}
+static intptr_t W sink_set_proc(H h,int which,intptr_t target){
+ assert(h==sink_window&&which==-4&&target&&!sink_installed);
+ sink_install_calls++;sink_installed=(SinkProcMock)target;return (intptr_t)sink_orig;
+}
+static intptr_t W sink_call_proc(SinkProcMock prev,H h,uint32_t msg,uintptr_t w,intptr_t l){
+ assert(prev==sink_orig);return prev(h,msg,w,l);
+}
+static intptr_t W sink_def_proc(H h,uint32_t msg,uintptr_t w,intptr_t l){
+ assert(h==sink_window&&msg==0xff);sink_default_calls++;return 0x4321;
+}
+static unsigned W sink_get_data(H data,unsigned command,void*out,unsigned*size,unsigned hsz){
+ assert(command==0x10000005u&&out&&*size==24&&hsz==24);
+ if(sink_raw_error)return 0xffffffffu;
+ memset(out,0,24);wr32(out,sink_raw_type);return 24;
+}
+static void* W sink_resolve(const char*n){
+ #define SINK_API(name,fn) if(!strcmp(n,#name))return fn
+ SINK_API(GetRegisteredRawInputDevices,sink_registered);
+ SINK_API(GetWindowThreadProcessId,sink_pid);
+ SINK_API(GetClassNameW,sink_class);
+ SINK_API(FindWindowExW,sink_find);
+ SINK_API(GetWindowLongPtrW,sink_get_proc);
+ SINK_API(SetWindowLongPtrW,sink_set_proc);
+ SINK_API(CallWindowProcW,sink_call_proc);
+ SINK_API(DefWindowProcW,sink_def_proc);
+ SINK_API(GetRawInputData,sink_get_data);
+ SINK_API(SetWindowsHookExW,sink_set_hook);
+ SINK_API(UnhookWindowsHookEx,sink_unhook);
+ SINK_API(CallNextHookEx,sink_next);
+ #undef SINK_API
+ assert(!"unexpected mouse API");return 0;
+}
 static void* W procaddr(H h,const char*n){
+ if(h==(H)14)return sink_resolve(n);
  if(h==(H)12){
    if(!strcmp(n,"LdrRegisterDllNotification"))return register_notice;
    if(!strcmp(n,"LdrUnregisterDllNotification"))return unregister_notice;
@@ -175,6 +249,7 @@ static char keys[100][256],rowgroups[100][256],rowlabels[100][256],rowhints[100]
 static void W row(void*p,int count){
  assert(count>=1&&count<=48);for(int j=0;j<count;j++,p+=80){const char*k=*(const char**)p;
  assert(k&&*k&&*(const char**)(p+16)&&*(const char**)(p+24)&&rows<100);
+ if(!strcmp(k,"plus.garage.clone.nearest")||!strcmp(k,"plus.garage.save.nearest")||!strcmp(k,"plus.garage.rename"))assert(rd32(p+32)==7);
  if(!strcmp(k,"plus.screenshot.hotkey")){
    assert(rd32(p+32)==4&&*(float*)(p+44)==12.f&&rd32(p+72)==13);
    const char**choices=*(const char***)(p+64);
@@ -390,6 +465,52 @@ static void icon_geometry(float inset,float height){
 #include "test_garage_restore106.h"
 #include "test_garage_controls106.h"
 #include "test_body106.h"
+#include "test_features106.h"
+/* Invoke the relocated title-call target with the same six-argument
+   native text ABI. Credit pointer remains a single native LEA; root Begin
+   name remains the original global, so native hashing is unchanged. */
+static int branding_calls,branding_lines,branding_polys;
+static void W branding_text(void*a,void*b,const float*xy,uint32_t col,const char*c,const char*d){
+ assert(a==(void*)1&&b==(void*)2&&xy[1]==22&&col==0xffabcdefu);
+ const char*expect[]={"GTA VI","Plus Enhanced","Other window","GTA VI"};
+ assert(branding_calls<4&&!strcmp(c,expect[branding_calls]));
+ assert(xy[0]==(branding_calls==1?77:11));
+ if(branding_calls==1||branding_calls==2)assert(d==c+strlen(c));else assert(!d);
+ branding_calls++;
+}
+static float* W branding_measure(void*font,float*out,const char*c,const char*d){
+ assert(font==(void*)2&&!strcmp(c,"GTA VI")&&!d);out[0]=42;out[1]=14;return out;
+}
+static void W branding_line(void*dl,const float*a,const float*b,uint32_t col,float width){
+ assert(dl==(void*)1&&a[0]>=58&&a[0]<=72&&b[0]>=58&&b[0]<=72);
+ assert(a[1]>=22&&a[1]<=36&&b[1]>=22&&b[1]<=36&&width>0&&col);branding_lines++;
+}
+static void W branding_poly(void*dl,const float*points,int count,uint32_t col){
+ assert(dl==(void*)1&&count==4&&points[0]==65&&points[1]==22&&points[2]==72&&points[3]==29&&col);branding_polys++;
+}
+static void branding_test(void){
+ assert(!memcmp(m+0x2c1846,"\x48\x8d\x0d",3));
+ const char*credit=(const char*)(m+0x2c184d+(int32_t)rd32(m+0x2c1849));
+ assert((const unsigned char*)credit>=extra&&(const unsigned char*)credit<extra+EXT_SIZE);
+ assert(!strcmp(credit,"Made by Travers. Enhanced by Bigdaddy2142"));
+ assert(!memcmp(m+0x2c1855,"\x48\x8b\x0d\xd4\x85\x1d\x01",7));
+ assert(!strcmp((char*)m+0x712454,"GTA VI")&&!strcmp((char*)m+0x10f7fa8,"Made by Travers"));
+ assert(m[0x2e0439]==0xe8);
+ void(W*draw)(void*,void*,const float*,uint32_t,const char*,const char*)=(void*)(m+0x2e043e + (int32_t)rd32(m+0x2e043a));
+ unsigned rvas[]={0x2ee18d,0x2fa060,0x2ec8a0,0x2f0940};
+ void* fns[]={branding_text,branding_measure,branding_line,branding_poly};
+ unsigned char old[4][16];for(int i=0;i<4;i++){memcpy(old[i],m+rvas[i],16);stub(rvas[i],fns[i]);}
+ const char *title=(char*)m+0x712454;float xy[]={11,22};
+ extra[ADD_root_resize_scope]=1;
+ draw((void*)1,(void*)2,xy,0xffabcdefu,title,0);
+ const char *other="Other window";
+ draw((void*)1,(void*)2,xy,0xffabcdefu,other,other+strlen(other));
+ extra[ADD_root_resize_scope]=0;
+ draw((void*)1,(void*)2,xy,0xffabcdefu,title,0);
+ assert(branding_calls==4&&branding_lines==8&&branding_polys==1);
+ for(int i=0;i<4;i++)memcpy(m+rvas[i],old[i],16);
+ puts("PASS branding: original title, measured neon emblem (15px), Plus Enhanced separated; native author hover, non-root title and root identity preserved.");
+}
 int main(int argc,char**argv){
  assert(argc>=5);mode=atoi(argv[3]);
  FILE*bf=fopen(argv[4],"rb");assert(bf);assert(fread(rawbackend,1,sizeof rawbackend,bf)==sizeof rawbackend&&fgetc(bf)==EOF);fclose(bf);
@@ -436,11 +557,18 @@ int main(int argc,char**argv){
  int64_t delta=(uintptr_t)extra-(uintptr_t)m-EXT_START;assert(delta>=0x30000);
  assert(prepare_native(delta));
  for(int i=0;i<COUNT(patches);i++)assert(same_bytes(m+patches[i].rva,prepared[i],patches[i].size));
+ /* The three original Force Everyone Out native call sites must be
+    byte-identical in meaning to the original trainer, not dispatch Plus. */
+ const unsigned stock_calls[]={0x1ae7af,0x1b74fa,0x1ae853};
+ const unsigned stock_targets[]={0x1ac9c0,0x1ae590,0x1b9530};
+ for(unsigned i=0;i<3;i++)assert(m[stock_calls[i]]==0xe8&&stock_calls[i]+5+(int32_t)rd32(m+stock_calls[i]+1)==stock_targets[i]);
+ puts("PASS Force Everyone Out: all three stock action calls restored.");
+ branding_test();
 
  stub(0x3ef270,vanilla);stub(0x2d7ea0,vanilla);stub(0x263760,row);stub(0x2aa5c0,logger);stub(0x2cc290,lookup);stub(0x2d86d0,avail);
  stub(0x2da1c0,getfloat);stub(0x2d09d0,getbool);stub(0x1cd50,pack);stub(0x4f92c0,vanilla);stub(0x4ffb00,vanilla);
  ((void(W*)(void))(extra+0x50000))();
- assert(rows==61&&native==1);
+ assert(rows==66&&native==1);
  int shot_on_id=lookup("plus.screenshot.enabled"),shot_key_id=lookup("plus.screenshot.hotkey");
  assert(shot_on_id>=0&&shot_key_id>=0&&pages[shot_on_id]==15&&pages[shot_key_id]==15&&!settings[shot_on_id]&&!settings[shot_key_id]&&!strcmp(rowgroups[shot_on_id],"Screenshots")&&!strcmp(rowgroups[shot_key_id],"Screenshots"));
  int capture=lookup("plus.input.capture");
@@ -456,7 +584,7 @@ int main(int argc,char**argv){
  puts("PASS safe MapBlips registration: enemy-only defaults, migrated keys, explicit warning labels/hints.");
  for(int i=0;i<rows;i++){assert(!strstr(keys[i],"indoor"));for(int j=i+1;j<rows;j++)assert(strcmp(keys[i],keys[j]));}
  ((void(W*)(void))(extra+0x50040))();
- assert(native==2&&bound>=61);
+ assert(native==2&&bound>=66);
  assert(available[shot_on_id]==1&&available[shot_key_id]==1&&available[capture]==1);
  ((void(W*)(void))(extra+ADD_screenshot_tick))();
  // Other tests install unrelated fixture registry callbacks. Disable the screenshot
@@ -540,6 +668,6 @@ int main(int argc,char**argv){
  backend[0x49d100]=0;((void(W*)(void))(extra+0x50080))();assert(!refs&&available[bounce]==3);
  puts("PASS bundled MapBlips backend, actual bridge writes, enable/disable, no external lookup or reference churn, and invalid marker refusal.");
  }
- worldtest();refilltest();navtest();favoritestest();emblemtest();virtualtest();moneytest();cheattest();resizetest();tuning_test();autotest();bodytest();savedvehicletest();garage_restore_test();garage_controls_test();
+ worldtest();refilltest();navtest();favoritestest();emblemtest();virtualtest();moneytest();cheattest();resizetest();tuning_test();autotest();bodytest();savedvehicletest();garage_restore_test();garage_controls_test();featuretest();
  printf("PASS %u patches, %u fixups, %d registered rows, %d lookups; marker/text alpha; bundled backend; disabled siren.\n",(unsigned)COUNT(patches),(unsigned)(COUNT(addon_fix)+COUNT(native_fix)),rows,bound);
 }
