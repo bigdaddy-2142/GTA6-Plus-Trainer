@@ -4,7 +4,7 @@
 
 # GTA6 Plus Trainer
 
-**Current release: 1.0.6 v1.3 — Saved Vehicles & Mouse Capture.**
+**Current release: 1.0.6 v1.4 — Plus Enhanced, Compact Garage & Mouse Capture.**
 
 GTA6 Plus extends Travers GTA6 Trainer v1.0.6 with new options, menu organization, and expanded customization while retaining the original trainer's features.
 
@@ -14,13 +14,23 @@ GTA6 Plus extends Travers GTA6 Trainer v1.0.6 with new options, menu organizatio
 
 Download the [latest release](https://github.com/bigdaddy-2142/GTA6-Plus-Trainer/releases/latest). The complete ZIP is recommended: it contains one Plus ASI (MapBlips is bundled automatically), installation instructions, offline test results and garage recovery tooling. The standalone ASI is the same binary. The dedicated source ZIP and [Development directory](Development/README.md) contain source files, build instructions and offline tests; exact external inputs are required to build.
 
+## What's new in 1.0.6 v1.4
+
+- **Saved Vehicles:** one full-width Saved vehicle garage with two compact interior columns and Plus emblems on all eight controls; the 100-slot live list gets more space. Very narrow menus stack controls inside the same section.
+- **Rename Vehicle:** rename the selected occupied slot using the existing vehicle name field without changing its modifications. Clone Nearest Vehicle and Save Nearest Vehicle use the nearby vehicle selector and existing preset restore workflow. Removed the duplicate Saved cars group from Vehicles.
+- **Plus / Vice City** theme in the native theme dropdown (the default for fresh settings). Existing theme choices remain available.
+- **GTA VI [Plus emblem] Plus Enhanced** header and hover credit: Made by Travers. Enhanced by Bigdaddy2142.
+- **Mouse-only capture:** on by default; existing saved settings respected. The physical mouse is captured when the menu is open, without suppressing controller/PAD camera movement or keyboard input. Live verification is still required.
+- **Stay Clean** under Player > Clean and dirty. Restored the original Force Everyone Out; the experimental Eject Everyone Nearby override is removed.
+- All 22 offline loader modes passed, along with mouse-only capture, controller isolation, garage layout/emblems, rename persistence, and prior regression checks. See [release checklist](Development/RELEASE-CHECKLIST.md) for live-game tests.
+
 ## What's new in 1.0.6 v1.3
 
 - **Saved Vehicles** page immediately after Spawner. Up to 100 saved slots, custom names, live scrollable list, click-and-drag ordering, save/spawn/delete, and an optional Spawn Inside toggle.
 - Preset-first vehicle restoration adapted from VISE 1.2.2 to preserve modifications, Livery (2) masks (including Stock/full livery), window tint, wheel settings and other appearance details while avoiding slow visible part-by-part changes. Tracker cleanup is included.
 - Compact garage controls, more room for the car list, slightly larger car names and theme-aware selection, hover and drag highlights.
 - Per-slot JSON snapshots, persistent garage store and recovery utility. Legacy slots migrate when the expanded store is absent.
-- **Config > Profiles > Input > Capture mouse input:** enabled by default, persisted across sessions; closing the trainer or disabling capture restores camera control.
+- **Config > Profiles > Input > Capture mouse input:** enabled by default, persisted across sessions; closing the trainer or disabling capture releases the Plus mouse filter.
 - **Config > Profiles > Screenshots:** optional screenshot capture with selectable Print Screen or F1–F12 hotkey.
 - Retains v1.2's Vodka Continued Native loader compatibility and earlier Plus features.
 
