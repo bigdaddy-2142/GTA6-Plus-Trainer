@@ -130,7 +130,10 @@ static bool exact(const Parts*p,const Parts*w,U m){
 }
 static bool plan(int req,int value,const Values*live,const Parts*original,Parts*out,U*m){
  Values v=*live;out->n=0;*m=0;
- if(req==RESTORE){*m=127;copy(out,original);return true;}
+ if(req==RESTORE){*m=127;
+  for(U i=0;i<original->n;i++){const Part*a=identify(original->h[i]);if(a&&a->family<7&&!append(out,a->h))return false;}
+  return true;
+ }
  if(req==KIT){
   *m=0x5f; // rim, wheel, height, width, spacing, kit-exclusive; leave camber.
   for(U i=0;i<LEN(kit);++i)if(!append(out,kit[i]))return false;
@@ -279,8 +282,151 @@ static void status(U s){
  }
  int idx=0;plus_combo("Extended native tuning status",&idx,&label,1,"Uses actual vehicle parts. Unsupported parts are refused. See NativeTuning log messages.");
 }
+extern u8 category_vectors[];
+/* The static description dictionary is NOT a valid list of native mod
+   definitions. Resolve each paint slot from the CURRENT vehicle's accepted
+   catalog, using the stock UI's parallel hash/name vectors and queue. */
+extern volatile U auto_generation,auto_mask;
+static U paint_diag_gen;
+static Q paint_diag_vehicle;
+static int paint_alias(const char*name,int i){
+ switch(i){
+ case 0:return same(name,"Front bumper paint")||same(name,"Front bumper colour");
+ case 1:return same(name,"Rear bumper paint")||same(name,"Rear bumper colour");
+ case 2:return same(name,"Mirrors paint")||same(name,"Mirror paint");
+ case 3:return same(name,"Bonnet paint")||same(name,"Hood paint");
+ case 4:return same(name,"Spoiler body paint")||same(name,"Spoiler paint");
+ case 5:return same(name,"Bedliner paint")||same(name,"Bed liner paint");
+ case 6:return same(name,"Chassis frame paint");
+ case 7:return same(name,"Engine exhaust tips paint")||same(name,"Exhaust tips paint");
+ case 8:return same(name,"Roof paint")||same(name,"Roof hard top paint");
+ case 9:return same(name,"Trim 1 paint");
+ }
+ return 0;
+}
+static const char*paint_label(int i){
+ switch(i){
+ case 0:return "Front bumper paint channel";
+ case 1:return "Rear bumper paint channel";
+ case 2:return "Mirrors paint channel";
+ case 3:return "Bonnet paint channel";
+ case 4:return "Spoiler body paint channel";
+ case 5:return "Bedliner paint channel";
+ case 6:return "Chassis frame paint channel";
+ case 7:return "Exhaust tips paint channel";
+ case 8:return "Roof hard top paint channel";
+ default:return "Trim 1 paint channel";
+ }
+}
+/* Exact slot IDs are from the stock slot-name table, not part-name
+   aliases. Some native accepted slots are classified outside paint (or
+   not classified at all). Route only these real paint slots into Paint
+   & Livery before the stock UI rebuild; never invent/force a mod hash. */
+static U paint_slot_id(int i){
+ switch(i){
+ case 0:return 0x0c11ae5a;
+ case 1:return 0x18ec47fb;
+ case 2:return 0x0d18aab9;
+ case 3:return 0xad04b881;
+ case 4:return 0x1b5879f1;
+ case 5:return 0x315ddfc7;
+ case 6:return 0x58ebcb76;
+ case 7:return 0xa4148d12;
+ case 8:return 0x138dff3f;
+ default:return 0x2d2757fb;
+ }
+}
+extern u8 *paint_raw_begin,*paint_raw_end;
+extern u8 paint_catalog_guard[];
+extern void (*paint_lock_exclusive)(void*),(*paint_unlock_exclusive)(void*);
+extern void native_catalog_rebuild(int,u8);
+void paint_catalog_rebuild(int category,u8 preserve){
+ unsigned moved=0;
+ if(category==0&&ready(catalog_target)){
+   paint_lock_exclusive(paint_catalog_guard);
+   if(ready(catalog_target)){
+     u8*first=paint_raw_begin;unsigned n=vector_count(first,paint_raw_end,0x58,4096);
+     for(unsigned j=0;j<n;j++){
+       u8*slot=first+j*0x58;
+       U hash=*(U*)slot;int *classification=(int*)(slot+0x50);
+       if(*classification==0)continue;
+       if(!vector_count(*(void**)(slot+0x38),*(void**)(slot+0x40),0x5c,32768))continue;
+       for(int i=0;i<10;i++)if(hash==paint_slot_id(i)){*classification=0;moved++;break;}
+     }
+   }
+   paint_unlock_exclusive(paint_catalog_guard);
+ }
+ if(moved)logmsg("[PlusPaint] moved %u real accepted paint slots into native Paint & Livery",moved);
+ native_catalog_rebuild(category,preserve);
+}
+static u8*find_paint_slot(int i,int*category){
+ for(int c=0;c<6;c++){
+   u8*v=category_vectors+c*0xa0,*first=*(u8**)v,*last=*(u8**)(v+8);
+   unsigned n=vector_count(first,last,0xa8,4096);
+   for(unsigned j=0;j<n;j++){
+     u8*slot=first+j*0xa8;
+     const char*name=(const char*)(slot+4);
+     unsigned len=0;while(len<0x30&&name[len])len++;
+     if(*(U*)slot!=paint_slot_id(i)&&(len==0x30||!paint_alias(name,i)))continue;
+     unsigned hn=vector_count(*(void**)(slot+0x40),*(void**)(slot+0x48),4,4096);
+     unsigned nn=vector_count(*(void**)(slot+0x88),*(void**)(slot+0x90),8,4096);
+     if(!hn||hn!=nn)continue;
+     *category=c;return slot;
+   }
+ }
+ return 0;
+}
+static void extra_paint_draw(void){
+ Q v=catalog_target;
+ U g=catalog_generation;
+ if(!ready(v))return;
+ int diagnostic=paint_diag_gen!=g||paint_diag_vehicle!=v;
+ if(diagnostic){paint_diag_gen=g;paint_diag_vehicle=v;}
+ for(int i=0;i<10;i++){
+   if(!ready(v)||g!=catalog_generation)return;
+   const char*label=paint_label(i);
+   int cat=-1;u8*slot=find_paint_slot(i,&cat);
+   if(diagnostic)logmsg("[PlusPaint] %s: native category=%d (negative means unavailable)",label,cat);
+   /* Normal Paint & Livery rows already contain these live options. */
+   if(cat==0)continue;
+   if(!slot){
+     const char*unavailable="Not available on this vehicle";int idx=0;
+     native_disabled(1);
+     plus_combo(label,&idx,&unavailable,1,"No matching paint slot exists in this vehicle's native catalog. No unsupported changes are sent.");
+     native_disabled_end();
+     continue;
+   }
+   U*hashes=*(U**)(slot+0x40);
+   const char*const*names=*(const char*const**)(slot+0x88);
+   unsigned n=vector_count(hashes,*(void**)(slot+0x48),4,4096);
+   unsigned nn=vector_count(names,*(void**)(slot+0x90),8,4096);
+   if(!n||n!=nn)continue;
+   int idx=*(int*)(slot+0xa0),old=idx;
+   if((unsigned)idx>=n)continue;
+   /* Keep even a busy control visible; don't disappear while the worker
+      installs a part. The original mod shop carries out the real fitting. */
+   int enabled=quiet()&&!active&&state!=QUEUED&&!(auto_mask&(1u<<cat));
+   if(!enabled)native_disabled(1);
+   int changed=plus_combo(label,&idx,names,n,"Actual paint choices supported by the current vehicle. Applied by the native mod shop.");
+   if(!enabled)native_disabled_end();
+   if(!enabled||!changed||idx==old||(unsigned)idx>=n)continue;
+   if(!ready(v)||g!=catalog_generation||!quiet()||active||state==QUEUED)continue;
+   int checkcat=-1;u8*check=find_paint_slot(i,&checkcat);
+   if(check!=slot||checkcat!=cat||hashes!=*(U**)(slot+0x40)||
+      names!=*(const char*const**)(slot+0x88)||
+      n!=vector_count(hashes,*(void**)(slot+0x48),4,4096))continue;
+   U hash=hashes[idx];
+   if(hash==(U)-2)continue;
+   *(int*)(slot+0xa0)=idx;*(U*)(slot+0x38)=hash;
+   if(auto_generation!=g){auto_generation=g;auto_mask=0;}
+   __atomic_fetch_or(&auto_mask,1u<<cat,__ATOMIC_RELEASE);
+   logmsg("[PlusPaint] queued %s native category=%d hash=%08X",label,cat,hash);
+ }
+}
 void tuning_draw(int category){
  native_category(category);
+ if(category==0){extra_paint_draw();return;}
+ if(category!=1)return;
  Q v=0;U g=0,s=NONE;bool enabled=false,restore=false;Values u;
  if(!__atomic_exchange_n(&lock,1,__ATOMIC_ACQUIRE)){
   v=target;g=gen;s=state;enabled=valid&&ready(v)&&g==catalog_generation&&!active&&s!=QUEUED;restore=baseline_valid;

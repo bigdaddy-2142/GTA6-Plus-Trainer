@@ -1,0 +1,24 @@
+012df6b0 5745b476 7 1 Front bumper primary colour
+012befb0 229d4b1e 7 2 Front bumper secondary colour
+0132cb90 d5032feb 7 3 Front bumper third colour
+012d7250 49c65f9e 8 1 Rear bumper primary colour
+012f38b0 77953b3b 8 2 Rear bumper secondary colour
+012e6730 63241259 8 3 Rear bumper third colour
+012d7690 4a34cd78 9 1 Mirrors primary colour
+013010d0 8e31d565 9 3 Mirrors third colour
+01335870 e3e36685 10 1 Bonnet primary colour
+01328370 cd7eb9bc 10 3 Bonnet third colour
+012ce490 3b27b6db 11 1 Spoiler body primary colour
+012ddb10 5466e959 11 2 Spoiler body secondary colour
+0132e390 d7aa6fe2 11 3 Spoiler body third colour
+012ef9d0 7185e077 12 1 Bedliner primary colour
+012d6330 48238db3 12 2 Bedliner secondary colour
+012de9b0 55d0290c 12 3 Bedliner third colour
+012fcf50 877cfbae 13 2 Chassis frame secondary colour
+012e09f0 59901fd5 13 3 Chassis frame third colour
+012f0450 728ee198 14 1 Engine exhaust tips primary colour
+012bc6f0 1e0fbd6f 14 2 Engine exhaust tips secondary colour
+0130ead0 a4036a52 15 1 Roof hard top primary colour
+01308bf0 9ab957be 15 2 Roof hard top secondary colour
+012b5ed0 13eb4a04 15 3 Roof hard top third colour
+01336e90 e641065c 16 1 Trim 1 primary colour

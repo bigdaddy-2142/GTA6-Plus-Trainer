@@ -66,9 +66,14 @@ void register_cheats_default(Row *r,int count){
  register_rows(r,count);
 }
 
+#include "screenshot_ui.c"
+/* Frame-scoped input capture is registered independently of the garage. */
+static int capture_id=-1;
+static void capture_tick(void);
 #include "item_refill.c"
 #include "body_shape.c"
 #include "mapblips_safe.c"
+extern void garage_bind_inside(void);
 void register_plus2(void) {
  register_world_sections();
  add_row("ui.menu.opacity",17,"Theme","Menu Opacity (%)",2,100,25,100,"%.0f%%","Overall transparency of the trainer menu. Navigation tabs retain their native opacity.");
@@ -85,6 +90,9 @@ void register_plus2(void) {
  register_rows(&r,1);
  register_refills();
  register_body();
+ add_row("plus.garage.inside",8,"Saved vehicle garage","Spawn Inside",0,0,0,1,0,"Enter the driver seat after the selected saved vehicle is restored. Off leaves you outside.");
+ screenshot_register();
+ add_row("plus.input.capture",15,"Input","Capture mouse input",0,1,0,1,0,"Keep the game camera still while the trainer menu is open. Saved with your trainer settings; turn Off to allow normal camera look.");
 }
 static void availability(int status) {
  if(bounce_status==status)return;
@@ -95,7 +103,10 @@ static void availability(int status) {
 }
 void bind_plus2(void) {
  bind_refills();
+ screenshot_bind();
+ capture_id=lookup("plus.input.capture");if(capture_id>=0)set_avail(capture_id,1,0);
  bind_body();
+ garage_bind_inside();
  bind_world_sections();
  opacity_id=lookup("ui.menu.opacity");shadow_id=lookup("theme.textshadow");
  bounce_id=lookup("veh.bounce");intensity_id=lookup("veh.bounce.intensity");
@@ -224,7 +235,9 @@ void position_hook(const float*p,u8 force) {
  anchor_last=(int)choice;last_display[0]=w;last_display[1]=h;
  native_position(out,1);
 }
+extern void garage_list_cancel(void);
 void menu_hook(u8 *open){
+ if(!open||!*open)garage_list_cancel();
  u8 *ctx=gui_context;
  if(!open||!*open||!ctx||rd(ctx,0x1fa88)>16){native_menu(open);if(!open||!*open)anchor_last=-1;return;}
  Snapshot before[19];unsigned count=rd(ctx,0x1fa88);
@@ -273,3 +286,7 @@ void nav_text(void*a,void*b,const float*xy,u32 col,void*c,void*d){
 #include "tuning.c"
 
 #include "world_opacity.c"
+#include "saved_vehicles.c"
+
+#include "garage_restore.c"
+

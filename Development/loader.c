@@ -50,6 +50,8 @@ static const WCHAR ntdllname[]={'n','t','d','l','l','.','d','l','l',0};
 static const WCHAR logfile[]={ 'G','T','A','6',' ','P','l','u','s','.','l','o','g',0 };
 static void logline(const char*);
 #include "settings_store.h"
+#include "garage_json.h"
+#include "screenshot_capture.h"
 static const WCHAR legacy_backend_name[]={'M','a','p','B','l','i','p','s','.','a','s','i',0};
 static void start_log(void){
     DWORD n=GetModuleFileNameW(self,logpath,1000);
@@ -57,6 +59,8 @@ static void start_log(void){
     while(n&&logpath[n-1]!='\\'&&logpath[n-1]!='/')n--;
     if(!n){logpath[0]=0;return;}
     store_paths(logpath,n);
+    garage_paths(logpath,n);
+    shot_paths(logpath,n);
     set_path(original_dll_path,logpath,n,original_dll_rel);
     set_path(original_asi_path,logpath,n,original_asi_rel);
     set_path(logpath,logpath,n,logfile);
@@ -222,6 +226,8 @@ static DWORD W prepare_worker(void *unused){
     *(uintptr_t*)(a+0x20010)=(uintptr_t)shape_read;
     *(uintptr_t*)(a+0x20018)=(uintptr_t)shape_write;
     *(uintptr_t*)(a+0x20020)=(uintptr_t)embedded_backend;
+    *(uintptr_t*)(a+0x20028)=(uintptr_t)garage_sync;
+    *(uintptr_t*)(a+0x20030)=(uintptr_t)shot_poll;
     if(!set_addon_perms(a)){failure=E_PERMS;goto refused;}
     if(!unwind_registered){
         if(!RtlAddFunctionTable(a+UNWIND_OFFSET,UNWIND_COUNT,(uint64_t)(uintptr_t)a)){failure=E_UNWIND;goto refused;}
@@ -285,7 +291,7 @@ static int original_file_status(const WCHAR *path){
 }
 static DWORD W start(void *arg){
     (void)arg;
-    start_log();logline("[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.");
+    start_log();logline("[GTA6 Plus 1.0.6 v1.3 Mouse Capture + Compact Garage] Startup.");
     HANDLE pin=0;
     if(!GetModuleHandleExW(5,(const WCHAR*)self,&pin)){logline("REFUSED: could not pin Plus module.");return 0;}
     // The original must not be automatically loaded by another ASI loader.

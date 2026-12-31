@@ -1,10 +1,11 @@
-GTA6 Plus 1.0.6 v1.2 — Offline tests
+BUILD
+Selective port: 30 patch groups 228 external references 19 unwind records; original file unchanged
+Extended: 189 patches, 900 fixups, 204 unwind records
+PE DLL generated: 5768192 bytes, 32 imports, 63 unwind records
+Entry RVA 0x50ea image size 0x586000 imports ['AcquireSRWLockExclusive', 'CloseHandle', 'CreateDirectoryW', 'CreateFileW', 'CreateThread', 'DeleteFileW', 'DisableThreadLibraryCalls', 'FlushFileBuffers', 'FlushInstructionCache', 'GetCurrentProcess', 'GetCurrentProcessId', 'GetFileAttributesW', 'GetFileSizeEx', 'GetLastError', 'GetLocalTime', 'GetModuleFileNameW', 'GetModuleHandleExW', 'GetModuleHandleW', 'GetProcAddress', 'GetTempPathW', 'LoadLibraryW', 'MoveFileExW', 'ReadFile', 'ReleaseSRWLockExclusive', 'RtlAddFunctionTable', 'RtlDeleteFunctionTable', 'Sleep', 'VirtualAlloc', 'VirtualFree', 'VirtualProtect', 'WaitForSingleObject', 'WriteFile']
 
-PE DLL generated: 5233664 bytes, 29 imports, 36 unwind records
-Entry RVA 0x30f5 image size 0x504000 imports ['AcquireSRWLockExclusive', 'CloseHandle', 'CreateFileW', 'CreateThread', 'DeleteFileW', 'DisableThreadLibraryCalls', 'FlushFileBuffers', 'FlushInstructionCache', 'GetCurrentProcess', 'GetFileAttributesW', 'GetFileSizeEx', 'GetLastError', 'GetModuleFileNameW', 'GetModuleHandleExW', 'GetModuleHandleW', 'GetProcAddress', 'GetTempPathW', 'LoadLibraryW', 'MoveFileExW', 'ReadFile', 'ReleaseSRWLockExclusive', 'RtlAddFunctionTable', 'RtlDeleteFunctionTable', 'Sleep', 'VirtualAlloc', 'VirtualFree', 'VirtualProtect', 'WaitForSingleObject', 'WriteFile']
-
-=== Mode 0: PASS ===
-[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+LOADER MODE 0
+[GTA6 Plus 1.0.6 v1.3 Mouse Capture + Compact Garage] Startup.
 CONTROLLED: selected original GTA6.dll.
 CONTROLLED: loading untouched original from GTA6PlusOriginal.
 ACTIVE: controlled pre-initialization Plus patch installed in memory; original trainer file was not changed.
@@ -67,6 +68,11 @@ ROW 53 page 6 plus.parachute.unlimited
 ROW 54 page 1 plus.knives.unlimited
 ROW 55 page 1 plus.basketballs.unlimited
 ROW 56 page 6 plus.body.character
+ROW 57 page 8 plus.garage.inside
+ROW 58 page 15 plus.screenshot.enabled
+ROW 59 page 15 plus.screenshot.hotkey
+ROW 60 page 15 plus.input.capture
+PASS screenshot settings registered on Config: toggle Off and hotkey Print Screen; persistent mouse capture defaults On.
 PASS safe MapBlips registration: enemy-only defaults, migrated keys, explicit warning labels/hints.
 PASS native 1.0.6 color reader: updated registry stride and 50% RGB-preserving opacity.
 PASS menu opacity: both geometry buffers, native navigation retained, prior HUD untouched; scoped shadow and bottom-right anchor; defaults unchanged.
@@ -76,73 +82,92 @@ PASS bundled MapBlips backend, actual bridge writes, enable/disable, no external
 PASS World ESP: only two global Colours controls, all five categories, shared marker and label scopes, grouped items/keypads, polygon alpha, new label geometry only, zero and full opacity.
 PASS silent automatic knife and basketball Give; delayed native completion, partial success, cancellation, same-item manual toast, initial basketball, ownership loss, holster, re-enable and no duplicates.
 PASS unlimited items: stock held reader and actual native weapon enqueue; zero generic item count with valid melee ownership; exact replacements with real Unarmed 5595784F; 11 identical Survival Knife -> Unarmed transitions replayed, including zero-owner dropped instance with checked reads; holster, failed reads, changed character and different weapon do not grant; parachute unchanged.
-PASS Preview 3 toolbar: wrapping, 18 groups, remembered subpage, native search reset/persistence, native keybinds and page IDs.
+PASS Preview 3 toolbar: wrapping, 19 groups, remembered subpage, native search reset/persistence, native keybinds and page IDs.
 PASS Preview 3 Activated: live enabled/modified values, associated settings, disabled/hidden/action filtering, balanced collapsed groups, empty state, native navigation.
 PASS Favorites: clickable leading stars, original row dimensions restored, actions supported, shared persistent container, reload, remove and two-column Favorites. Money mixed-section routing and ESP/cheat preservation.
 PASS actual label boundary: native basic and extended text with reset X corrected to after star/Plus; actual label Y controls icon alignment; right-side values unchanged.
-PASS Plus provenance: all 57 registered keys match; unrelated and similarly named native keys excluded; actual original rectangle allocator confirms leading space (including nonzero native indentation), right edge unchanged, vertical centering at different row heights, one icon per row, clipped rows ignored, and row origin/width/cursor restored.
+PASS Plus provenance: all 61 registered keys match; unrelated and similarly named native keys excluded; actual original rectangle allocator confirms leading space (including nonzero native indentation), right edge unchanged, vertical centering at different row heights, one icon per row, clipped rows ignored, and row origin/width/cursor restored.
 PASS layout: shared columns across native source pages, original row/card callbacks, full-width cards, disabled gates, narrow-window fallback, all requested destinations, Cheats rail and search.
 PASS Money tab: mixed-section money rows moved, robbery group included, unrelated player row remains under Player, two-column render.
 PASS Keep my save clean registration defaults ON, other native cheats unchanged.
 PASS Preview 3 resize: root-only bottom edge, height clamp, corner resize, non-root preservation, visible grip and footer spacing.
+PASS paint catalog reclassifies only real nonempty accepted known paint slots before the native rebuild, with native lock.
+PASS live paint: exact available slots and names, actual native option hash, native auto-apply queue, disabled unavailable controls and no native duplicates.
 PASS native tuning: emblem inset and cursor restoration on every custom combo, equal, mixed and out-of-range wheel readback, 42-level fitting, staggered height/size, kit and restore, refusal, cancellation, timeout.
 PASS Mod Shop auto-apply: actual selection detour, fitted mismatch, stock removal, worker busy, one-shot, generation invalidation, manual apply.
 PASS Body Shape: selector registered in Player / Body shape, native validation gated; both 44-slider profiles isolated, reset selected only, migration and persistence verified.
-PASS 162 patches, 648 fixups, 57 registered rows, 104 lookups; marker/text alpha; bundled backend; disabled siren.
+PASS garage hooks preserve native return value, expanded array and canonical store; recover even when legacy read fails.
+PASS garage layout: two-column top, dynamic list height, live theme highlights, 12% larger text; prior geometry untouched.
+PASS live scroll region: all 100 row allocations, clipped rows, click selection, cross-boundary drag insertion, empty-slot drag and stale/cancelled release safety.
+PASS Saved Vehicles always visible even without native groups/on foot; exact bindings, scoped card, unavailable actions remain native, graceful initialization, no duplicate rows/cards.
+PASS coherent factory kit/preset + all installed parts, explicit stock livery mask, stale same-slot and tracker excluded.
+PASS refused unreadable/changed/overflowing captures instead of truncating a save.
+PASS factory preset supplies 150 parts; only TWO custom adds and TWO preloads; full mask and tracker stripped; <=4s simulated game time.
+PASS already-matching saved car takes zero part mutations.
+PASS legacy delta fallback: 12 preloads / 6 adds per tick, missing-only retry, custom mask ordered ahead of tint, keeps unknown legacy default parts.
+PASS surplus removal for new coherent save, no chassis removal, explicit Stock mask.
+PASS VISE paint swap after rejected direct add; original color restored if replacement never fits.
+PASS older no-mask records default to full livery rather than random stripes.
+PASS tracker failure cancels and submits deferred deletion of only the validated spawn.
+PASS unreadable spawn times out and is cancelled, no unverified part writes.
+PASS original garage slot registration widened to 100 named choices and maximum 99.
+PASS Spawn Inside: driver seat -1, exact handles, once only, Off/occupied/changed protagonist refused.
+PASS independent input tick: idle garage, six PAD look actions (groups 0/2), toggle Off, closed menu, loading and unavailable native context all guarded; automatically resumes capture.
+PASS 189 patches, 900 fixups, 61 registered rows, 112 lookups; marker/text alpha; bundled backend; disabled siren.
 
-=== Mode 1: PASS ===
-[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+LOADER MODE 1
+[GTA6 Plus 1.0.6 v1.3 Mouse Capture + Compact Garage] Startup.
 CONTROLLED: selected original GTA6.dll.
 CONTROLLED: loading untouched original from GTA6PlusOriginal.
 REFUSED: original initialization flags were set before notification.
 PASS controlled refusal mode 1; no late writes, no denied thread access.
 
-=== Mode 2: PASS ===
-[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+LOADER MODE 2
+[GTA6 Plus 1.0.6 v1.3 Mouse Capture + Compact Garage] Startup.
 CONTROLLED: selected original GTA6.dll.
 CONTROLLED: loading untouched original from GTA6PlusOriginal.
 REFUSED: mapped original is not exact Travers 1.0.6.
 PASS controlled refusal mode 2; no late writes, no denied thread access.
 
-=== Mode 3: PASS ===
-[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+LOADER MODE 3
+[GTA6 Plus 1.0.6 v1.3 Mouse Capture + Compact Garage] Startup.
 REFUSED: missing GTA6PlusOriginal\GTA6.asi or GTA6.dll beside Plus. Move the untouched original there.
 PASS controlled refusal mode 3; no late writes, no denied thread access.
 
-=== Mode 4: PASS ===
-[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+LOADER MODE 4
+[GTA6 Plus 1.0.6 v1.3 Mouse Capture + Compact Garage] Startup.
 CONTROLLED: selected original GTA6.dll.
 CONTROLLED: loading untouched original from GTA6PlusOriginal.
 ACTIVE: controlled pre-initialization Plus patch installed in memory; original trainer file was not changed.
 WARNING: Windows could not load bundled MapBlips; Plus is active without MapBlips.
 PASS controlled fallback mode 4: Plus active; failed or duplicate backend never exposed.
 
-=== Mode 5: PASS ===
-[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+LOADER MODE 5
+[GTA6 Plus 1.0.6 v1.3 Mouse Capture + Compact Garage] Startup.
 CONTROLLED: selected original GTA6.dll.
 CONTROLLED: loading untouched original from GTA6PlusOriginal.
 ACTIVE: controlled pre-initialization Plus patch installed in memory; original trainer file was not changed.
 WARNING: MapBlips cache differs from embedded copy; it was not loaded. Delete the versioned GTA6Plus-MapBlips cache DLL in TEMP and restart.
 PASS controlled fallback mode 5: Plus active; failed or duplicate backend never exposed.
 
-=== Mode 6: PASS ===
-[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+LOADER MODE 6
+[GTA6 Plus 1.0.6 v1.3 Mouse Capture + Compact Garage] Startup.
 CONTROLLED: selected original GTA6.dll.
 CONTROLLED: loading untouched original from GTA6PlusOriginal.
 ACTIVE: controlled pre-initialization Plus patch installed in memory; original trainer file was not changed.
 WARNING: standalone MapBlips.asi is loaded; embedded backend skipped. Remove that ASI and restart.
 PASS controlled fallback mode 6: Plus active; failed or duplicate backend never exposed.
 
-=== Mode 7: PASS ===
-[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+LOADER MODE 7
+[GTA6 Plus 1.0.6 v1.3 Mouse Capture + Compact Garage] Startup.
 CONTROLLED: selected original GTA6.dll.
 CONTROLLED: loading untouched original from GTA6PlusOriginal.
 ACTIVE: controlled pre-initialization Plus patch installed in memory; original trainer file was not changed.
 WARNING: cannot open MapBlips cache; Plus is active without MapBlips.
 PASS controlled fallback mode 7: Plus active; failed or duplicate backend never exposed.
 
-=== Mode 8: PASS ===
-[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+LOADER MODE 8
+[GTA6 Plus 1.0.6 v1.3 Mouse Capture + Compact Garage] Startup.
 CONTROLLED: selected original GTA6.dll.
 CONTROLLED: loading untouched original from GTA6PlusOriginal.
 ACTIVE: controlled pre-initialization Plus patch installed in memory; original trainer file was not changed.
@@ -205,6 +230,11 @@ ROW 53 page 6 plus.parachute.unlimited
 ROW 54 page 1 plus.knives.unlimited
 ROW 55 page 1 plus.basketballs.unlimited
 ROW 56 page 6 plus.body.character
+ROW 57 page 8 plus.garage.inside
+ROW 58 page 15 plus.screenshot.enabled
+ROW 59 page 15 plus.screenshot.hotkey
+ROW 60 page 15 plus.input.capture
+PASS screenshot settings registered on Config: toggle Off and hotkey Print Screen; persistent mouse capture defaults On.
 PASS safe MapBlips registration: enemy-only defaults, migrated keys, explicit warning labels/hints.
 PASS native 1.0.6 color reader: updated registry stride and 50% RGB-preserving opacity.
 PASS menu opacity: both geometry buffers, native navigation retained, prior HUD untouched; scoped shadow and bottom-right anchor; defaults unchanged.
@@ -214,61 +244,80 @@ PASS bundled MapBlips backend, actual bridge writes, enable/disable, no external
 PASS World ESP: only two global Colours controls, all five categories, shared marker and label scopes, grouped items/keypads, polygon alpha, new label geometry only, zero and full opacity.
 PASS silent automatic knife and basketball Give; delayed native completion, partial success, cancellation, same-item manual toast, initial basketball, ownership loss, holster, re-enable and no duplicates.
 PASS unlimited items: stock held reader and actual native weapon enqueue; zero generic item count with valid melee ownership; exact replacements with real Unarmed 5595784F; 11 identical Survival Knife -> Unarmed transitions replayed, including zero-owner dropped instance with checked reads; holster, failed reads, changed character and different weapon do not grant; parachute unchanged.
-PASS Preview 3 toolbar: wrapping, 18 groups, remembered subpage, native search reset/persistence, native keybinds and page IDs.
+PASS Preview 3 toolbar: wrapping, 19 groups, remembered subpage, native search reset/persistence, native keybinds and page IDs.
 PASS Preview 3 Activated: live enabled/modified values, associated settings, disabled/hidden/action filtering, balanced collapsed groups, empty state, native navigation.
 PASS Favorites: clickable leading stars, original row dimensions restored, actions supported, shared persistent container, reload, remove and two-column Favorites. Money mixed-section routing and ESP/cheat preservation.
 PASS actual label boundary: native basic and extended text with reset X corrected to after star/Plus; actual label Y controls icon alignment; right-side values unchanged.
-PASS Plus provenance: all 57 registered keys match; unrelated and similarly named native keys excluded; actual original rectangle allocator confirms leading space (including nonzero native indentation), right edge unchanged, vertical centering at different row heights, one icon per row, clipped rows ignored, and row origin/width/cursor restored.
+PASS Plus provenance: all 61 registered keys match; unrelated and similarly named native keys excluded; actual original rectangle allocator confirms leading space (including nonzero native indentation), right edge unchanged, vertical centering at different row heights, one icon per row, clipped rows ignored, and row origin/width/cursor restored.
 PASS layout: shared columns across native source pages, original row/card callbacks, full-width cards, disabled gates, narrow-window fallback, all requested destinations, Cheats rail and search.
 PASS Money tab: mixed-section money rows moved, robbery group included, unrelated player row remains under Player, two-column render.
 PASS Keep my save clean registration defaults ON, other native cheats unchanged.
 PASS Preview 3 resize: root-only bottom edge, height clamp, corner resize, non-root preservation, visible grip and footer spacing.
+PASS paint catalog reclassifies only real nonempty accepted known paint slots before the native rebuild, with native lock.
+PASS live paint: exact available slots and names, actual native option hash, native auto-apply queue, disabled unavailable controls and no native duplicates.
 PASS native tuning: emblem inset and cursor restoration on every custom combo, equal, mixed and out-of-range wheel readback, 42-level fitting, staggered height/size, kit and restore, refusal, cancellation, timeout.
 PASS Mod Shop auto-apply: actual selection detour, fitted mismatch, stock removal, worker busy, one-shot, generation invalidation, manual apply.
 PASS Body Shape: selector registered in Player / Body shape, native validation gated; both 44-slider profiles isolated, reset selected only, migration and persistence verified.
-PASS 162 patches, 648 fixups, 57 registered rows, 104 lookups; marker/text alpha; bundled backend; disabled siren.
+PASS garage hooks preserve native return value, expanded array and canonical store; recover even when legacy read fails.
+PASS garage layout: two-column top, dynamic list height, live theme highlights, 12% larger text; prior geometry untouched.
+PASS live scroll region: all 100 row allocations, clipped rows, click selection, cross-boundary drag insertion, empty-slot drag and stale/cancelled release safety.
+PASS Saved Vehicles always visible even without native groups/on foot; exact bindings, scoped card, unavailable actions remain native, graceful initialization, no duplicate rows/cards.
+PASS coherent factory kit/preset + all installed parts, explicit stock livery mask, stale same-slot and tracker excluded.
+PASS refused unreadable/changed/overflowing captures instead of truncating a save.
+PASS factory preset supplies 150 parts; only TWO custom adds and TWO preloads; full mask and tracker stripped; <=4s simulated game time.
+PASS already-matching saved car takes zero part mutations.
+PASS legacy delta fallback: 12 preloads / 6 adds per tick, missing-only retry, custom mask ordered ahead of tint, keeps unknown legacy default parts.
+PASS surplus removal for new coherent save, no chassis removal, explicit Stock mask.
+PASS VISE paint swap after rejected direct add; original color restored if replacement never fits.
+PASS older no-mask records default to full livery rather than random stripes.
+PASS tracker failure cancels and submits deferred deletion of only the validated spawn.
+PASS unreadable spawn times out and is cancelled, no unverified part writes.
+PASS original garage slot registration widened to 100 named choices and maximum 99.
+PASS Spawn Inside: driver seat -1, exact handles, once only, Off/occupied/changed protagonist refused.
+PASS independent input tick: idle garage, six PAD look actions (groups 0/2), toggle Off, closed menu, loading and unavailable native context all guarded; automatically resumes capture.
+PASS 189 patches, 900 fixups, 61 registered rows, 112 lookups; marker/text alpha; bundled backend; disabled siren.
 
-=== Mode 9: PASS ===
-[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+LOADER MODE 9
+[GTA6 Plus 1.0.6 v1.3 Mouse Capture + Compact Garage] Startup.
 REFUSED: GTA6.asi/GTA6.dll is already loaded. Move the untouched original into GTA6PlusOriginal and restart.
 PASS controlled refusal mode 9; no late writes, no denied thread access.
 
-=== Mode 10: PASS ===
-[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+LOADER MODE 10
+[GTA6 Plus 1.0.6 v1.3 Mouse Capture + Compact Garage] Startup.
 CONTROLLED: selected original GTA6.dll.
 CONTROLLED: loading untouched original from GTA6PlusOriginal.
 REFUSED: early notification did not match or preparation timed out. Original loaded without Plus.
 PASS controlled refusal mode 10; no late writes, no denied thread access.
 
-=== Mode 11: PASS ===
-[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+LOADER MODE 11
+[GTA6 Plus 1.0.6 v1.3 Mouse Capture + Compact Garage] Startup.
 CONTROLLED: selected original GTA6.dll.
 REFUSED: early notification registration failed. Loading stock trainer only.
 PASS controlled refusal mode 11; no late writes, no denied thread access.
 
-=== Mode 12: PASS ===
-[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+LOADER MODE 12
+[GTA6 Plus 1.0.6 v1.3 Mouse Capture + Compact Garage] Startup.
 CONTROLLED: selected original GTA6.dll.
 CONTROLLED: loading untouched original from GTA6PlusOriginal.
 REFUSED: original text protection could not be changed.
 PASS controlled refusal mode 12; no late writes, no denied thread access.
 
-=== Mode 13: PASS ===
-[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+LOADER MODE 13
+[GTA6 Plus 1.0.6 v1.3 Mouse Capture + Compact Garage] Startup.
 CONTROLLED: selected original GTA6.dll.
 CONTROLLED: loading untouched original from GTA6PlusOriginal.
 REFUSED: early notification did not match or preparation timed out. Original loaded without Plus.
 PASS controlled refusal mode 13; no late writes, no denied thread access.
 
-=== Mode 14: PASS ===
-[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+LOADER MODE 14
+[GTA6 Plus 1.0.6 v1.3 Mouse Capture + Compact Garage] Startup.
 CONTROLLED: selected original GTA6.dll.
 CONTROLLED: loading untouched original from GTA6PlusOriginal.
 REFUSED: Windows failed to load the original trainer; check the original trainer/launcher logs.
 PASS controlled refusal mode 14; no late writes, no denied thread access.
 
-=== Mode 15: PASS ===
-[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+LOADER MODE 15
+[GTA6 Plus 1.0.6 v1.3 Mouse Capture + Compact Garage] Startup.
 CONTROLLED: selected original GTA6.dll.
 CONTROLLED: loading untouched original from GTA6PlusOriginal.
 ACTIVE: controlled pre-initialization Plus patch installed in memory; original trainer file was not changed.
@@ -276,8 +325,8 @@ MapBlips: embedded cache verified and loaded. Waiting for native readiness.
 PASS controlled-load handoff: original entry after patch and callback table; no thread access APIs.
 PASS long-path prefix matching.
 
-=== Mode 16: PASS ===
-[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+LOADER MODE 16
+[GTA6 Plus 1.0.6 v1.3 Mouse Capture + Compact Garage] Startup.
 CONTROLLED: selected original GTA6.dll.
 CONTROLLED: loading untouched original from GTA6PlusOriginal.
 ACTIVE: controlled pre-initialization Plus patch installed in memory; original trainer file was not changed.
@@ -285,14 +334,14 @@ MapBlips: embedded cache verified and loaded. Waiting for native readiness.
 PASS controlled-load handoff: original entry after patch and callback table; no thread access APIs.
 PASS fallback nearby allocation when pre-reservation unavailable.
 
-=== Mode 17: PASS ===
-[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+LOADER MODE 17
+[GTA6 Plus 1.0.6 v1.3 Mouse Capture + Compact Garage] Startup.
 CONTROLLED: selected original GTA6.dll.
 REFUSED: preparation worker unavailable. Loading stock trainer only.
 PASS controlled refusal mode 17; no late writes, no denied thread access.
 
-=== Mode 18: PASS ===
-[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+LOADER MODE 18
+[GTA6 Plus 1.0.6 v1.3 Mouse Capture + Compact Garage] Startup.
 CONTROLLED: selected original GTA6.asi.
 CONTROLLED: loading untouched original from GTA6PlusOriginal.
 ACTIVE: controlled pre-initialization Plus patch installed in memory; original trainer file was not changed.
@@ -356,6 +405,11 @@ ROW 53 page 6 plus.parachute.unlimited
 ROW 54 page 1 plus.knives.unlimited
 ROW 55 page 1 plus.basketballs.unlimited
 ROW 56 page 6 plus.body.character
+ROW 57 page 8 plus.garage.inside
+ROW 58 page 15 plus.screenshot.enabled
+ROW 59 page 15 plus.screenshot.hotkey
+ROW 60 page 15 plus.input.capture
+PASS screenshot settings registered on Config: toggle Off and hotkey Print Screen; persistent mouse capture defaults On.
 PASS safe MapBlips registration: enemy-only defaults, migrated keys, explicit warning labels/hints.
 PASS native 1.0.6 color reader: updated registry stride and 50% RGB-preserving opacity.
 PASS menu opacity: both geometry buffers, native navigation retained, prior HUD untouched; scoped shadow and bottom-right anchor; defaults unchanged.
@@ -365,36 +419,75 @@ PASS bundled MapBlips backend, actual bridge writes, enable/disable, no external
 PASS World ESP: only two global Colours controls, all five categories, shared marker and label scopes, grouped items/keypads, polygon alpha, new label geometry only, zero and full opacity.
 PASS silent automatic knife and basketball Give; delayed native completion, partial success, cancellation, same-item manual toast, initial basketball, ownership loss, holster, re-enable and no duplicates.
 PASS unlimited items: stock held reader and actual native weapon enqueue; zero generic item count with valid melee ownership; exact replacements with real Unarmed 5595784F; 11 identical Survival Knife -> Unarmed transitions replayed, including zero-owner dropped instance with checked reads; holster, failed reads, changed character and different weapon do not grant; parachute unchanged.
-PASS Preview 3 toolbar: wrapping, 18 groups, remembered subpage, native search reset/persistence, native keybinds and page IDs.
+PASS Preview 3 toolbar: wrapping, 19 groups, remembered subpage, native search reset/persistence, native keybinds and page IDs.
 PASS Preview 3 Activated: live enabled/modified values, associated settings, disabled/hidden/action filtering, balanced collapsed groups, empty state, native navigation.
 PASS Favorites: clickable leading stars, original row dimensions restored, actions supported, shared persistent container, reload, remove and two-column Favorites. Money mixed-section routing and ESP/cheat preservation.
 PASS actual label boundary: native basic and extended text with reset X corrected to after star/Plus; actual label Y controls icon alignment; right-side values unchanged.
-PASS Plus provenance: all 57 registered keys match; unrelated and similarly named native keys excluded; actual original rectangle allocator confirms leading space (including nonzero native indentation), right edge unchanged, vertical centering at different row heights, one icon per row, clipped rows ignored, and row origin/width/cursor restored.
+PASS Plus provenance: all 61 registered keys match; unrelated and similarly named native keys excluded; actual original rectangle allocator confirms leading space (including nonzero native indentation), right edge unchanged, vertical centering at different row heights, one icon per row, clipped rows ignored, and row origin/width/cursor restored.
 PASS layout: shared columns across native source pages, original row/card callbacks, full-width cards, disabled gates, narrow-window fallback, all requested destinations, Cheats rail and search.
 PASS Money tab: mixed-section money rows moved, robbery group included, unrelated player row remains under Player, two-column render.
 PASS Keep my save clean registration defaults ON, other native cheats unchanged.
 PASS Preview 3 resize: root-only bottom edge, height clamp, corner resize, non-root preservation, visible grip and footer spacing.
+PASS paint catalog reclassifies only real nonempty accepted known paint slots before the native rebuild, with native lock.
+PASS live paint: exact available slots and names, actual native option hash, native auto-apply queue, disabled unavailable controls and no native duplicates.
 PASS native tuning: emblem inset and cursor restoration on every custom combo, equal, mixed and out-of-range wheel readback, 42-level fitting, staggered height/size, kit and restore, refusal, cancellation, timeout.
 PASS Mod Shop auto-apply: actual selection detour, fitted mismatch, stock removal, worker busy, one-shot, generation invalidation, manual apply.
 PASS Body Shape: selector registered in Player / Body shape, native validation gated; both 44-slider profiles isolated, reset selected only, migration and persistence verified.
-PASS 162 patches, 648 fixups, 57 registered rows, 104 lookups; marker/text alpha; bundled backend; disabled siren.
+PASS garage hooks preserve native return value, expanded array and canonical store; recover even when legacy read fails.
+PASS garage layout: two-column top, dynamic list height, live theme highlights, 12% larger text; prior geometry untouched.
+PASS live scroll region: all 100 row allocations, clipped rows, click selection, cross-boundary drag insertion, empty-slot drag and stale/cancelled release safety.
+PASS Saved Vehicles always visible even without native groups/on foot; exact bindings, scoped card, unavailable actions remain native, graceful initialization, no duplicate rows/cards.
+PASS coherent factory kit/preset + all installed parts, explicit stock livery mask, stale same-slot and tracker excluded.
+PASS refused unreadable/changed/overflowing captures instead of truncating a save.
+PASS factory preset supplies 150 parts; only TWO custom adds and TWO preloads; full mask and tracker stripped; <=4s simulated game time.
+PASS already-matching saved car takes zero part mutations.
+PASS legacy delta fallback: 12 preloads / 6 adds per tick, missing-only retry, custom mask ordered ahead of tint, keeps unknown legacy default parts.
+PASS surplus removal for new coherent save, no chassis removal, explicit Stock mask.
+PASS VISE paint swap after rejected direct add; original color restored if replacement never fits.
+PASS older no-mask records default to full livery rather than random stripes.
+PASS tracker failure cancels and submits deferred deletion of only the validated spawn.
+PASS unreadable spawn times out and is cancelled, no unverified part writes.
+PASS original garage slot registration widened to 100 named choices and maximum 99.
+PASS Spawn Inside: driver seat -1, exact handles, once only, Off/occupied/changed protagonist refused.
+PASS independent input tick: idle garage, six PAD look actions (groups 0/2), toggle Off, closed menu, loading and unavailable native context all guarded; automatically resumes capture.
+PASS 189 patches, 900 fixups, 61 registered rows, 112 lookups; marker/text alpha; bundled backend; disabled siren.
 
-=== Mode 19: PASS ===
-[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+LOADER MODE 19
+[GTA6 Plus 1.0.6 v1.3 Mouse Capture + Compact Garage] Startup.
 REFUSED: both GTA6.asi and GTA6.dll exist inside GTA6PlusOriginal. Keep exactly one original.
 PASS controlled refusal mode 19; no late writes, no denied thread access.
 
-=== Mode 20: PASS ===
-[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+LOADER MODE 20
+[GTA6 Plus 1.0.6 v1.3 Mouse Capture + Compact Garage] Startup.
 REFUSED: cannot inspect an original trainer candidate (access error or non-file). Check GTA6PlusOriginal.
 PASS controlled refusal mode 20; no late writes, no denied thread access.
 
-=== Mode 21: PASS ===
-[GTA6 Plus 1.0.6 v1.2 Vodka Continued Compatibility] Startup.
+LOADER MODE 21
+[GTA6 Plus 1.0.6 v1.3 Mouse Capture + Compact Garage] Startup.
 REFUSED: cannot inspect an original trainer candidate (access error or non-file). Check GTA6PlusOriginal.
 PASS controlled refusal mode 21; no late writes, no denied thread access.
 
-=== v12-store-tests.txt ===
+GARAGE JSON TESTS
+PASS JSON separates stock livery-mask and tint slots from installed hashes and excludes tracker.
+ACTIVE: legacy 16-slot garage migrated in memory; 100 slots available.
+ACTIVE: Saved Vehicles JSON snapshots synchronized.
+PASS 256-part snapshot, empty slot skipped, 16th and 100th slots, stable repeat.
+WARNING: expanded garage write failed; previous disk version retained; retry scheduled.
+ACTIVE: Saved Vehicles JSON snapshots synchronized.
+WARNING: expanded garage write failed; previous disk version retained; retry scheduled.
+ACTIVE: Saved Vehicles JSON snapshots synchronized.
+PASS atomic write failures preserve previous snapshot and retry.
+WARNING: expanded garage write failed; previous disk version retained; retry scheduled.
+ACTIVE: Saved Vehicles JSON snapshots synchronized.
+ACTIVE: expanded 100-slot garage loaded.
+ACTIVE: Saved Vehicles JSON snapshots synchronized.
+ACTIVE: Saved Vehicles JSON snapshots synchronized.
+ACTIVE: expanded 100-slot garage loaded.
+PASS cross-boundary reorder persisted, slot 100 reloaded even without legacy INI.
+PASS invalid count refused, deleted slot removed, startup preserves orphan backup.
+WARNING: garage100.bin invalid; preserved. Garage changes disabled until recovery.
+PASS corrupted garage100.bin preserved, native writes refused.
+STORE TESTS
 WARNING: could not migrate gta6plus.bin; original settings retained for retry.
 ACTIVE: legacy Favorites/Body Shape settings migrated into gta6plus.bin.
 PASS migrate both legacy bins, preserving exact byte content and non-overwritten backups; failed rename retains originals.
@@ -403,10 +496,8 @@ PASS concurrent Favorites/Body Shape writers preserve both sections.
 WARNING: gta6plus.bin unreadable or incompatible; original retained, Plus store writes disabled.
 PASS CRC-corrupted consolidated file is retained byte-for-byte; writes disabled.
 PASS all single-container persistence tests.
+SCREENSHOT TESTS
+PASS screenshot hotkey edge/debounce, enable and hotkey change, foreground-process restriction, worker capture and BMP header/pixels, failed capture and partial-file cleanup.
 
-=== v12-backend-tests.txt ===
-PASS actual backend wrappers: live entity validation, null handle, stale entity, invalid coordinates, and coordinate creation.
-PASS suppression gate: clear owned records before scanning; skip scan while suppressed; preserve allowed scanning.
-PASS retirement: check current owned handle, one synchronous removal, skip empty/invalid handles.
-
-All tests use mocked interfaces / offline checks. No live Windows/Vodka gameplay test.
+Original trainer SHA-256 unchanged:
+d783c524e23d2a2e47be58b54e0463ddc371026839c6f43e09e202280d8ce5a7  upload/GTA6(3).dll

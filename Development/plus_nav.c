@@ -23,13 +23,31 @@ _Static_assert(sizeof(NativeGroup)==0x38,"native group ABI");
 extern Vector native_groups[20];
 
 const float preferred_menu_height=1200.0f;
-enum {NAV_FAVORITES,NAV_PLAYER,NAV_MONEY,NAV_MOVE,NAV_POLICE,NAV_MISSIONS,NAV_NPCS,NAV_VEHICLES,NAV_COMBAT,NAV_WARDROBE,NAV_ESP,NAV_MAP,NAV_GRAPHICS,NAV_WORLD,NAV_DISCOVERY,NAV_AUDIO,NAV_STYLE,NAV_SPAWNER,NAV_INVENTORY,NAV_CHEATS,NAV_CUT,NAV_ACTIVE,NAV_CONFIG,NAV_DEV,NAV_SEARCH,NAV_COUNT};
+enum {NAV_FAVORITES,NAV_PLAYER,NAV_MONEY,NAV_MOVE,NAV_POLICE,NAV_MISSIONS,NAV_NPCS,NAV_VEHICLES,NAV_COMBAT,NAV_WARDROBE,NAV_ESP,NAV_MAP,NAV_GRAPHICS,NAV_WORLD,NAV_DISCOVERY,NAV_AUDIO,NAV_STYLE,NAV_SPAWNER,NAV_SAVED,NAV_INVENTORY,NAV_CHEATS,NAV_CUT,NAV_ACTIVE,NAV_CONFIG,NAV_DEV,NAV_SEARCH,NAV_COUNT};
 static u8 nav_available[20],activated_mode,was_search; /* 1=Activated, 2=Favorites */
 static u32 page_categories[20];
 static int activated_base=-1,virtual_group=-1,anchor_page=-1,filter_page=-1,filter_group=-1,filter_sub=-1;
 static int remembered[NAV_COUNT],subpage[NAV_COUNT];
 extern int search_focus;
 extern u8 native_group_visible(NativeGroup*);
+extern void native_garage_card(void);
+extern void garage_card100(void),garage_list_draw(void),garage_list_cancel(void);
+extern u8 native_record_visible(const char*);
+extern int native_garage_ids[26];
+static u8 saved_card_scope;
+static const char *saved_key(int i){
+ if(i==0)return "gar.save.slot";
+ if(i==1)return "gar.save.now";
+ if(i==2)return "gar.save.spawn";
+ return "gar.save.delete";
+}
+/* Keep the stock card's normal visibility outside our dedicated garage page.
+   The card itself reads the garage, selects a slot and edits the name.
+   Save/spawn/delete remain independently guarded by stock action rows. */
+u8 saved_card_gate(const char*key){
+ if(saved_card_scope)return 1;
+ return native_record_visible(key);
+}
 extern u8 *native_cards_begin,*native_cards_end;
 extern u8 native_card_hidden(void*);
 extern void native_columns(int,float,float),native_columns_end(void);
@@ -53,7 +71,7 @@ static const char *group_label(int g) {
  case NAV_COMBAT:return "Combat";case NAV_WARDROBE:return "Wardrobe";case NAV_ESP:return "ESP";
  case NAV_MAP:return "Overlay & Map";case NAV_GRAPHICS:return "Camera & Graphics";case NAV_WORLD:return "World";
  case NAV_DISCOVERY:return "Discovery";case NAV_AUDIO:return "Audio & Media";case NAV_STYLE:return "Style & Progress";
- case NAV_SPAWNER:return "Spawner";case NAV_INVENTORY:return "Inventory";case NAV_CHEATS:return "Cheats";
+ case NAV_SPAWNER:return "Spawner";case NAV_SAVED:return "Saved Vehicles";case NAV_INVENTORY:return "Inventory";case NAV_CHEATS:return "Cheats";
  case NAV_CUT:return "Cut Content";case NAV_ACTIVE:return "Activated";case NAV_CONFIG:return "Config";
  case NAV_DEV:return "Developer";case NAV_SEARCH:return "Search";default:return "Trainer";
  }
@@ -95,6 +113,7 @@ int group_for_page(int p) {
  return defaults[p];
 }
 static int explicit_destination(const char*s){
+ if(same(s,"Saved vehicle garage"))return NAV_SAVED;
  if(same(s,"Partner")||same(s,"Clothes and other people")||
     same(s,"Take over somebody")||same(s,"Become somebody else")||
     same(s,"Profile and relationship")||same(s,"Profile & relationship")||
@@ -156,6 +175,9 @@ static int group_destination(int p,NativeGroup*grp,int g,int sub);
 static int record_destination(int p,const char*group,const char*key);
 static u32 group_destinations(int p,NativeGroup*grp);
 static int page_matches(int p,int g,int sub){
+ /* A Plus-owned virtual page must never disappear because the native
+    vehicle page or its cached garage group currently has no visible rows. */
+ if(g==NAV_SAVED)return p==8&&(sub==0||sub<0);
  if((unsigned)p>=20||!nav_available[p]||!(page_categories[p]&(1u<<g)))return 0;
  NativeGroup*groups=native_groups[p].begin;
  unsigned n=vector_count(groups,native_groups[p].end,sizeof(NativeGroup),512);
@@ -164,7 +186,7 @@ static int page_matches(int p,int g,int sub){
  return 0;
 }
 static int available_group(int g){
- if(g==NAV_ACTIVE||g==NAV_FAVORITES||g==NAV_SEARCH)return 1;
+ if(g==NAV_SAVED||g==NAV_ACTIVE||g==NAV_FAVORITES||g==NAV_SEARCH)return 1;
  for(int p=0;p<20;p++)if(page_matches(p,g,-1))return 1;
  return 0;
 }
@@ -297,6 +319,7 @@ static int starts(const char*s,const char*p){
  if(!s)return 0;while(*p&&*s==*p){s++;p++;}return !*p;
 }
 static int record_destination(int p,const char*group,const char*key){
+ if(p==8&&(starts(key,"gar.save.")||same(key,"plus.garage.inside")))return NAV_SAVED;
  if(p<15&&p!=2&&p!=3&&p!=13&&
    ((same(key,"pl.money")||starts(key,"pl.money."))||same(key,"inv.cashcap")||same(key,"stat.money")||same(key,"stat.bank")||starts(key,"econ.")||starts(key,"loot.")||starts(key,"rob.")||starts(key,"shop.")))return NAV_MONEY;
  return category_for_group(p,group);
@@ -380,6 +403,7 @@ static void draw_cards(const Registry*r,const NativeGroup*g,int after){
    int disabled=0;
    if(*(u64*)(c+0x30)){
      const char*key=*(u64*)(c+0x38)>15?*(const char**)(c+0x20):(const char*)(c+0x20);
+     if(same(key,"gar.save.now"))continue;
      int id=key?lookup(key):-1;
      disabled=(unsigned)id>=r->count;
      if(!disabled){unsigned status=*(u32*)(r->start+id*0x120+0x50);disabled=status!=1&&status!=2;}
@@ -426,10 +450,56 @@ static void render_activated(int mode) {
  if(!shown)native_heading(localize(mode==2?"Star options to add them here":"No active or modified settings"),0,0);
  if(mode==2&&favorites_dirty)native_heading("Favorites could not be saved to disk",0,0);
 }
+/* Use the exact four stock registration keys and native bound IDs instead
+   of finding a visible group by its translated name or cached category. */
+extern void logmsg(const char*,...);
+static int saved_last_ready=-1;
+static void render_saved_page(void){
+ Registry r=snapshot_registry();
+ int ids[4],ready=r.count!=0;
+ for(int i=0;i<4&&ready;i++){
+   int id=lookup(saved_key(i));ids[i]=id;
+   if(!registry_unchanged(&r)||(unsigned)id>=r.count||native_garage_ids[i]!=id){
+     ready=0;break;
+   }
+   const u8 *row=r.start+id*0x120;
+   if(*(const int*)(row+8)!=8||!same(*(const char*const*)row,saved_key(i))){
+     ready=0;break;
+   }
+ }
+ ready=ready&&registry_unchanged(&r);
+ if(saved_last_ready!=ready){
+   saved_last_ready=ready;
+   logmsg("[PlusSavedVehicles] dedicated page opened; native bindings ready=%d",ready);
+ }
+ if(!ready){
+   garage_list_cancel();
+   native_heading("Saved vehicle garage not initialized yet. Enter the game and reopen this page.",0,0);
+   return;
+ }
+ const char*name="Saved vehicle garage";
+ int wide=native_width()>=650.f;
+ if(wide)start_columns();
+ push_id(0x7500+8);push_string_id(name);
+ if(begin_group(8,name,name)&&registry_unchanged(&r)){
+   saved_card_scope=1;garage_card100();saved_card_scope=0;
+   if(!wide)for(int i=1;i<4&&registry_unchanged(&r);i++)favorite_row(ids[i]);
+ }
+ end_group();pop_id();pop_id();
+ if(wide){
+   const char*actions="Save, spawn & delete";
+   push_id(0x7500+8);push_string_id(actions);
+   if(begin_group(8,actions,actions))for(int i=1;i<4&&registry_unchanged(&r);i++)favorite_row(ids[i]);
+   end_group();pop_id();pop_id();native_columns_end();
+ }
+ if(registry_unchanged(&r))garage_list_draw();else garage_list_cancel();
+}
 void render_selected_page(int p) {
+ if(active_group()!=NAV_SAVED||search_active)garage_list_cancel();
  if(activated_mode&&!search_active&&p==activated_base){render_activated(activated_mode);return;}
  if((unsigned)p>=20)return;
  int g=active_group();
+ if(g==NAV_SAVED&&!search_active){render_saved_page();return;}
  if(g<0||g==NAV_SEARCH||g==NAV_ACTIVE||g==NAV_FAVORITES||!page_matches(p,g,subpage[g])){
   if(p==16)native_keybinds();else native_page(p);return;
  }
@@ -449,7 +519,7 @@ void render_selected_page(int p) {
        NativeGroup*grp=groups+i;
        if(!grp->name||!group_destination(source,grp,g,sub)||!native_group_visible(grp))continue;
        if((category_for_group(source,grp->name)==g?full_width_group(grp):0)!=pass)continue;
-       if(!pass&&!columns){start_columns();columns=1;}
+       if(!pass&&!columns&&g!=NAV_SAVED){start_columns();columns=1;}
        count++;draw_section(&r,source,grp,0,g);
      }
    }

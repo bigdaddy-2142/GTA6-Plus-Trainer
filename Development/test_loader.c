@@ -74,6 +74,7 @@ static H W getmodulew(const uint16_t*n){
  assert(ends(n,"GTA6.asi")||ends(n,"GTA6.dll"));
  return mode==9?m:0;
 }
+static int W create_directory(const uint16_t*path,void*security){(void)path;(void)security;return 1;}
 static unsigned W attributes(const uint16_t*n){
  int dll=ends(n,"GTA6PlusOriginal\\GTA6.dll"),asi=ends(n,"GTA6PlusOriginal\\GTA6.asi");
  assert(dll||asi);
@@ -153,9 +154,9 @@ static int W disable(H h){return 1;}
 static void *resolve(const char*name){
     assert(strcmp(name,"OpenThread")&&strcmp(name,"SuspendThread")&&strcmp(name,"ResumeThread")&&strcmp(name,"GetThreadContext")&&strcmp(name,"CreateToolhelp32Snapshot"));
 #define API(n,f) if(!strcmp(name,#n))return f
-    API(WaitForSingleObject,wait_thread);API(GetFileAttributesW,attributes);API(CloseHandle,closeh);API(CreateFileW,createfile);API(CreateThread,thread);API(CreateToolhelp32Snapshot,snapshot);
+    API(WaitForSingleObject,wait_thread);API(GetFileAttributesW,attributes);API(CloseHandle,closeh);API(CreateFileW,createfile);API(CreateDirectoryW,create_directory);API(CreateThread,thread);API(CreateToolhelp32Snapshot,snapshot);
     API(DisableThreadLibraryCalls,disable);API(FlushInstructionCache,flush);API(FreeLibrary,freelib);API(GetCurrentProcess,proc);
-    API(GetCurrentProcessId,pid);API(GetCurrentThreadId,tid);API(GetLastError,err);API(GetModuleFileNameW,filename);
+    API(GetCurrentProcessId,pid);API(GetLocalTime,disable);API(GetCurrentThreadId,tid);API(GetLastError,err);API(GetModuleFileNameW,filename);
     API(GetModuleHandleExW,getmodule);API(GetThreadContext,ctx);API(OpenThread,opent);API(ResumeThread,resume);
     API(RtlAddFunctionTable,addtable);API(RtlDeleteFunctionTable,deltable);API(Sleep,sleepfn);API(SuspendThread,suspend);
     API(Thread32First,first);API(Thread32Next,next);API(VirtualAlloc,va);API(VirtualFree,vf);API(VirtualProtect,vp);API(WriteFile,writefile);API(ReadFile,readfile);API(MoveFileExW,movefile);API(GetFileSizeEx,filesize);API(FlushFileBuffers,flushfile);API(AcquireSRWLockExclusive,lock_store);API(ReleaseSRWLockExclusive,unlock_store);API(GetModuleHandleW,getmodulew);API(GetProcAddress,procaddr);API(GetTempPathW,temppath);API(LoadLibraryW,loadlib);API(DeleteFileW,deletefile);
@@ -174,6 +175,12 @@ static char keys[100][256],rowgroups[100][256],rowlabels[100][256],rowhints[100]
 static void W row(void*p,int count){
  assert(count>=1&&count<=48);for(int j=0;j<count;j++,p+=80){const char*k=*(const char**)p;
  assert(k&&*k&&*(const char**)(p+16)&&*(const char**)(p+24)&&rows<100);
+ if(!strcmp(k,"plus.screenshot.hotkey")){
+   assert(rd32(p+32)==4&&*(float*)(p+44)==12.f&&rd32(p+72)==13);
+   const char**choices=*(const char***)(p+64);
+   assert(!strcmp(choices[0],"Print Screen")&&!strcmp(choices[1],"F1")&&!strcmp(choices[12],"F12"));
+ }
+
  snprintf(rowlabels[rows],256,"%s",*(const char**)(p+24));if(*(const char**)(p+56))snprintf(rowhints[rows],256,"%s",*(const char**)(p+56));snprintf(keys[rows],256,"%s",k);snprintf(rowgroups[rows],256,"%s",*(const char**)(p+16));pages[rows]=rd32(p+8);settings[rows]=*(float*)(p+36);printf("ROW %2d page %d %s\n",rows,pages[rows],k);rows++;}
 }
 static int W lookup(const char*s){assert(s&&*s);bound++;for(int i=0;i<rows;i++)if(!strcmp(s,keys[i]))return i;return -1;}
@@ -273,8 +280,8 @@ static void navtest(void) {
  void(W*header)(void)=(void*)(extra+ADD_render_header);
  void(W*selected)(int)=(void*)(extra+ADD_render_selected_page);
  int *current=(int*)(m+0x1b98f5c);
- *current=6;toolbar();assert(tab_seen==18&&tab_rows>=3&&!tab_depth&&*current==6);
- tab_rows=tab_seen=0;menu_width=1000;toolbar();assert(tab_seen==18&&tab_rows>=2&&!tab_depth);
+ *current=6;toolbar();assert(tab_seen==19&&tab_rows>=3&&!tab_depth&&*current==6);
+ tab_rows=tab_seen=0;menu_width=1000;toolbar();assert(tab_seen==19&&tab_rows>=2&&!tab_depth);
  click_label="ESP";toolbar();assert(*current==2&&!click_label);
  click_label="World ESP";header();assert(*current==3&&!click_label);
  click_label="Vehicles";toolbar();assert(*current==8);
@@ -306,7 +313,7 @@ static void navtest(void) {
  // Search jump and keyboard/native page changes invalidate virtual Activated mode.
  *current=6;toolbar();selected(*current);assert(row_calls==13&&!tab_depth&&!col_depth);
  assert(*(float*)(extra+ADD_preferred_menu_height)==1200);
- puts("PASS Preview 3 toolbar: wrapping, 18 groups, remembered subpage, native search reset/persistence, native keybinds and page IDs.");
+ puts("PASS Preview 3 toolbar: wrapping, 19 groups, remembered subpage, native search reset/persistence, native keybinds and page IDs.");
  puts("PASS Preview 3 Activated: live enabled/modified values, associated settings, disabled/hidden/action filtering, balanced collapsed groups, empty state, native navigation.");
 }
 extern float W run_hitbox(void*,void*,float,float);
@@ -379,6 +386,9 @@ static void icon_geometry(float inset,float height){
 #include "test_world106.h"
 #include "test_extra106.h"
 #include "test_favorites106.h"
+#include "test_saved106.h"
+#include "test_garage_restore106.h"
+#include "test_garage_controls106.h"
 #include "test_body106.h"
 int main(int argc,char**argv){
  assert(argc>=5);mode=atoi(argv[3]);
@@ -430,7 +440,13 @@ int main(int argc,char**argv){
  stub(0x3ef270,vanilla);stub(0x2d7ea0,vanilla);stub(0x263760,row);stub(0x2aa5c0,logger);stub(0x2cc290,lookup);stub(0x2d86d0,avail);
  stub(0x2da1c0,getfloat);stub(0x2d09d0,getbool);stub(0x1cd50,pack);stub(0x4f92c0,vanilla);stub(0x4ffb00,vanilla);
  ((void(W*)(void))(extra+0x50000))();
- assert(rows==57&&native==1);
+ assert(rows==61&&native==1);
+ int shot_on_id=lookup("plus.screenshot.enabled"),shot_key_id=lookup("plus.screenshot.hotkey");
+ assert(shot_on_id>=0&&shot_key_id>=0&&pages[shot_on_id]==15&&pages[shot_key_id]==15&&!settings[shot_on_id]&&!settings[shot_key_id]&&!strcmp(rowgroups[shot_on_id],"Screenshots")&&!strcmp(rowgroups[shot_key_id],"Screenshots"));
+ int capture=lookup("plus.input.capture");
+ assert(capture>=0&&pages[capture]==15&&settings[capture]==1&&!strcmp(rowgroups[capture],"Input"));
+ puts("PASS screenshot settings registered on Config: toggle Off and hotkey Print Screen; persistent mouse capture defaults On.");
+
  const char*safe_keys[]={"on","enemies","vehicles","people","dead","wreck","range","maxped","maxveh"};
  const float defaults[]={1,1,0,0,0,0,1,12,8};
  int safeids[9];for(int i=0;i<9;i++){char k[100];snprintf(k,sizeof k,"addon.blip.safe.%s",safe_keys[i]);safeids[i]=lookup(k);assert(safeids[i]>=0&&settings[safeids[i]]==defaults[i]);}
@@ -440,7 +456,12 @@ int main(int argc,char**argv){
  puts("PASS safe MapBlips registration: enemy-only defaults, migrated keys, explicit warning labels/hints.");
  for(int i=0;i<rows;i++){assert(!strstr(keys[i],"indoor"));for(int j=i+1;j<rows;j++)assert(strcmp(keys[i],keys[j]));}
  ((void(W*)(void))(extra+0x50040))();
- assert(native==2&&bound>=57);
+ assert(native==2&&bound>=61);
+ assert(available[shot_on_id]==1&&available[shot_key_id]==1&&available[capture]==1);
+ ((void(W*)(void))(extra+ADD_screenshot_tick))();
+ // Other tests install unrelated fixture registry callbacks. Disable the screenshot
+ // dispatch while those mocks are in use.
+ putptr(extra+0x20030,0);
  opacity=lookup("ui.menu.opacity");shadow=lookup("theme.textshadow");position=lookup("theme.screenposition");bounce=lookup("veh.bounce");
  assert(pages[opacity]==17&&pages[shadow]==17&&pages[position]==17&&pages[bounce]==8);
  assert(available[opacity]==1&&available[shadow]==1&&available[position]==1&&available[bounce]==3);
@@ -519,6 +540,6 @@ int main(int argc,char**argv){
  backend[0x49d100]=0;((void(W*)(void))(extra+0x50080))();assert(!refs&&available[bounce]==3);
  puts("PASS bundled MapBlips backend, actual bridge writes, enable/disable, no external lookup or reference churn, and invalid marker refusal.");
  }
- worldtest();refilltest();navtest();favoritestest();emblemtest();virtualtest();moneytest();cheattest();resizetest();tuning_test();autotest();bodytest();
+ worldtest();refilltest();navtest();favoritestest();emblemtest();virtualtest();moneytest();cheattest();resizetest();tuning_test();autotest();bodytest();savedvehicletest();garage_restore_test();garage_controls_test();
  printf("PASS %u patches, %u fixups, %d registered rows, %d lookups; marker/text alpha; bundled backend; disabled siren.\n",(unsigned)COUNT(patches),(unsigned)(COUNT(addon_fix)+COUNT(native_fix)),rows,bound);
 }
